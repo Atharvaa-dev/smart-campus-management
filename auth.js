@@ -59,6 +59,7 @@ async function requireAuth(req, res, next) {
   );
 
   if (!rows.length) {
+    await pool.execute('DELETE FROM user_sessions WHERE token_hash = ?', [tokenHash]);
     clearSessionCookie(res, config.NODE_ENV === 'production');
     return next(new HttpError(401, 'Authentication required.'));
   }
