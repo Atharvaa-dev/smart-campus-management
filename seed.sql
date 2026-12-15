@@ -38,9 +38,9 @@ FROM (
   UNION ALL SELECT 'IT401', 'Campus Events Web App',
          'Build a responsive event listing with a form flow and input validation.', 20
 ) AS sample
-JOIN subjects subj ON subj.code = sample.subject_code
+JOIN subjects subj ON subj.code = sample.subject_code COLLATE utf8mb4_0900_ai_ci
 WHERE NOT EXISTS (
-  SELECT 1 FROM assignments existing WHERE existing.title = sample.title
+  SELECT 1 FROM assignments existing WHERE existing.title = sample.title COLLATE utf8mb4_0900_ai_ci
 );
 
 INSERT INTO timetable_entries (subject_id, day_of_week, start_time, end_time, room, class_type)
@@ -59,7 +59,7 @@ FROM (
   UNION ALL SELECT 'MA401', 5, '09:00:00', '10:00:00', 'A-206', 'Lecture'
   UNION ALL SELECT 'EC401', 5, '11:15:00', '12:15:00', 'E-101', 'Lab'
 ) AS sample
-JOIN subjects subj ON subj.code = sample.subject_code
+JOIN subjects subj ON subj.code = sample.subject_code COLLATE utf8mb4_0900_ai_ci
 WHERE NOT EXISTS (
   SELECT 1 FROM timetable_entries existing
   WHERE existing.subject_id = subj.id
@@ -87,7 +87,7 @@ FROM (
          'Campus life', 26, 18, 'Central Quadrangle'
 ) AS sample
 WHERE NOT EXISTS (
-  SELECT 1 FROM campus_events existing WHERE existing.title = sample.title
+  SELECT 1 FROM campus_events existing WHERE existing.title = sample.title COLLATE utf8mb4_0900_ai_ci
 );
 
 INSERT INTO announcements (title, body, category, published_at)
@@ -107,5 +107,5 @@ FROM (
          'Transport'
 ) AS sample
 WHERE NOT EXISTS (
-  SELECT 1 FROM announcements existing WHERE existing.title = sample.title
+  SELECT 1 FROM announcements existing WHERE existing.title = sample.title COLLATE utf8mb4_0900_ai_ci
 );
