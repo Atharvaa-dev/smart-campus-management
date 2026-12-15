@@ -47,7 +47,7 @@ Smart Campus is a full-stack campus portal. It keeps the existing HTML, CSS, and
 The schema defaults to the database name `smart_campus`, which matches `.env.example`. If you choose a different database name, update the `CREATE DATABASE` and `USE` statements in both SQL files [...]
 
 ```powershell
-Get-Content -Raw server/database/schema.sql | mysql -u root -p
+Get-Content -Raw schema.sql | mysql -u root -p
 ```
 
 For the application, create a separate MySQL user with access only to `smart_campus` (replace the password with a unique value):
@@ -89,7 +89,7 @@ npm run student:create -- --email aarav.sharma@campus.edu --name "Aarav Sharma" 
 Load the sample subjects, assignments, timetable, events, announcements, and the optional attendance data:
 
 ```powershell
-Get-Content -Raw server/database/seed.sql | mysql -u root -p smart_campus
+Get-Content -Raw seed.sql | mysql -u root -p smart_campus
 ```
 
 The seed is repeatable: it skips existing sample records. It creates attendance rows only for the student number `STU-2024-0187`.
@@ -241,8 +241,8 @@ The UI's attendance display threshold and compact view preferences remain browse
 ```text
 css/                         Shared responsive styles
 js/app.js                    Frontend views and same-origin API interactions
-server/database/schema.sql   MySQL schema
-server/database/seed.sql     Optional sample academic data
+schema.sql   MySQL schema
+seed.sql     Optional sample academic data
 server/src/app.js            Express middleware and role-protected admin page serving
 server/src/auth.js           Secure sessions and role middleware
 server/src/cli/              Interactive account creation
