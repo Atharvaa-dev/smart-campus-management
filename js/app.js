@@ -181,7 +181,7 @@
     }
     return rows.map((assignment) => `
       <article class="assignment-card card">
-        <div class="list-copy"><span class="badge blue">${escapeHtml(assignment.subjectCode || assignment.subject || 'Course')}</span><span class="badge">${escapeHtml(assignment.status || 'Pending')}</span></div>
+        <div class="list-copy"><span class="badge blue">${escapeHtml(assignment.subjectCode || assignment.subject || 'Course')}</span><span class="badge ${String(assignment.status || 'Pending').toLowerCase() === 'submitted' ? 'status-success' : String(assignment.status || 'Pending').toLowerCase() === 'in progress' ? 'status-progress' : 'status-pending'}">${escapeHtml(assignment.status || 'Pending')}</span></div>
         <h3>${escapeHtml(assignment.title)}</h3><p>${escapeHtml(assignment.description || '')}</p>
         <div class="card-foot"><span>${escapeHtml(assignment.subject || assignment.subjectCode || '')}</span><span>Due ${formatDate(assignment.dueAt)}</span></div>
         ${allowSubmit && Date.parse(assignment.dueAt) >= Date.now() ? `<form class="assignment-submit-form" data-form="assignment-submission" data-assignment-id="${escapeHtml(assignment.id)}"><label class="field"><span>Your response</span><textarea class="input" name="submissionText" rows="4" maxlength="5000" required placeholder="Write your assignment response">${escapeHtml(assignment.submissionText || '')}</textarea></label><button class="btn btn-primary" type="submit">${assignment.status.toLowerCase() === 'submitted' ? 'Update submission' : 'Submit assignment'}</button></form>` : ''}
