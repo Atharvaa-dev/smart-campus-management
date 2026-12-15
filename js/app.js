@@ -112,6 +112,7 @@
       profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
       settings: '<circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2A1.7 1.7 0 0 0 8 17.4l-.1.1a1.7 1.7 0 0 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4.2a1.7 1.7 0 0 1 0-3.4h.2A1.7 1.7 0 0 0 5.6 8l-.1-.1a1.7 1.7 0 0 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2v-.2a1.7 1.7 0 0 1 3.4 0v.2A1.7 1.7 0 0 0 17.2 6l.1-.1a1.7 1.7 0 0 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.4.3z"/>',
       admin: '<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="m9 12 2 2 4-4"/>',
+      logout: '<path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/>',
     };
     return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[key] || icons.dashboard}</svg>`;
   }
@@ -129,9 +130,8 @@
             ${links.map(([key, label, href]) => `<a class="nav-link${page === key ? ' active' : ''}" href="${href}"${page === key ? ' aria-current="page"' : ''}>${navIcon(key)}<span>${escapeHtml(label)}</span></a>`).join('')}
           </nav>
           <div class="nav-bottom">
-            ${isAdmin ? '' : '<a class="nav-link" href="/profile.html">' + navIcon('profile') + '<span>My profile</span></a>'}
-            <button class="nav-link logout-button" type="button" data-action="logout">${navIcon('profile')}<span>Sign out</span></button>
-            <div class="sidebar-promo"><span class="promo-mark" aria-hidden="true">✦</span><b>Make this week count</b><span>Check your timetable and stay on track.</span><a href="/timetable.html">View timetable <span aria-hidden="true">↗</span></a></div>
+            <button class="nav-link logout-button" type="button" data-action="logout">${navIcon('logout')}<span>Sign out</span></button>
+            ${isAdmin ? '<div class="sidebar-promo admin-promo"><span class="promo-mark" aria-hidden="true">✦</span><b>Campus in focus</b><span>Review activity and keep campus information current.</span><a href="/admin.html">Open overview <span aria-hidden="true">↗</span></a></div>' : '<div class="sidebar-promo"><span class="promo-mark" aria-hidden="true">✦</span><b>Make this week count</b><span>Check your timetable and stay on track.</span><a href="/timetable.html">View timetable <span aria-hidden="true">↗</span></a></div>'}
           </div>
         </aside>
         <main class="main">
