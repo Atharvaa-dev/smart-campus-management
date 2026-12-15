@@ -2211,6 +2211,10 @@ body { color: var(--ink); background: #fbf8ef; font-size: 14px; letter-spacing: 
 .stat-icon { color: #76549b; background: #f0eaf7 }
 .empty-state, .loading-state { color: #797469 }
 :focus-visible { outline: 3px solid #8b68b7; outline-offset: 3px }
+.welcome-row { padding: 22px 24px; color: var(--ink); background: #eee9d6; border: 1px solid #e6dfc8; border-radius: 3px; box-shadow: none }
+.welcome-row h1 { color: #25231f }
+.welcome-row p, .welcome-row .date-label { color: #686256 }
+.dashboard-tools .btn-secondary { color: #302d26; background: #fffdf7; border-color: #ded7c6 }
 @media(max-width:1120px) {
     .dashboard-hero { grid-template-columns: minmax(200px, .8fr) minmax(0, 1.5fr) }
     .hero-feature-grid { gap: 8px }
