@@ -34,7 +34,9 @@
       throw new Error('The campus server returned an unreadable response.');
     }
     if (!response.ok) {
-      throw new Error(result.error || `Request failed (${response.status}).`);
+      const failure = new Error(result.error || `Request failed (${response.status}).`);
+      failure.requestId = result.requestId || response.headers.get('x-request-id') || '';
+      throw failure;
     }
     return result.data;
   }
@@ -492,9 +494,10 @@
       button.textContent = 'Signed in';
       window.location.replace(user.role === 'admin' ? 'admin.html' : 'index.html');
     } catch (failure) {
-      error.textContent = failure.name === 'TypeError'
+      const message = failure.name === 'TypeError'
         ? 'Unable to reach the campus server. Check your connection and try again.'
         : failure.message;
+      error.textContent = failure.requestId ? `${message} (Request ID: ${failure.requestId})` : message;
       error.className = 'app-message error';
       error.hidden = false;
       button.disabled = false;
