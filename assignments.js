@@ -1,13 +1,16 @@
 const express = require('express');
 const { z } = require('zod');
 const pool = require('./db');
-const { requireAuth, requireRole } = require('./auth');
+const { requireAuth, requireRole, requireStudent } = require('./auth');
 const { HttpError, validate } = require('./errors');
 
 const router = express.Router();
 const statusSchema = z.object({
   studentNumber: z.string().trim().min(1).max(32),
   status: z.enum(['pending', 'in_progress', 'submitted']),
+});
+const studentSubmissionSchema = z.object({
+  submissionText: z.string().trim().min(1).max(5000),
 });
 const createSchema = z.object({
   subjectCode: z.string().trim().min(1).max(24),
@@ -25,6 +28,8 @@ router.get('/', requireAuth, async (req, res) => {
 
   const [rows] = await pool.execute(
     `SELECT a.id, a.title, a.description, sub.code AS subjectCode, sub.name AS subject,
+            submission.submission_text AS submissionText,
+            DATE_FORMAT(submission.submitted_at, '%Y-%m-%dT%H:%i:%s') AS submittedAt,
             DATE_FORMAT(a.due_at, '%Y-%m-%dT%H:%i:%s') AS dueAt,
             COALESCE(submission.status, 'pending') AS status
      FROM assignments a
@@ -40,6 +45,37 @@ router.get('/', requireAuth, async (req, res) => {
     ...row,
     status: row.status === 'in_progress' ? 'In progress' : row.status[0].toUpperCase() + row.status.slice(1),
   })) });
+});
+
+router.post('/:id/submit', requireAuth, requireStudent, async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id < 1) {
+    throw new HttpError(400, 'Assignment ID must be a positive integer.');
+  }
+  const { submissionText } = validate(studentSubmissionSchema, req.body);
+  const studentId = req.user.student_id;
+  const [available] = await pool.execute(
+    `SELECT a.id, (a.due_at < UTC_TIMESTAMP()) AS expired
+     FROM assignments a
+     JOIN subjects sub ON sub.id = a.subject_id
+     WHERE a.id = ? AND sub.course = ? AND sub.semester = ?
+     LIMIT 1`,
+    [id, req.user.course, req.user.semester],
+  );
+  if (!available.length) {
+    throw new HttpError(404, 'Assignment not found.');
+  }
+  if (available[0].expired) {
+    throw new HttpError(400, 'The assignment deadline has passed.');
+  }
+
+  await pool.execute(
+    `INSERT INTO assignment_submissions (assignment_id, student_id, status, submitted_at, submission_text)
+     VALUES (?, ?, 'submitted', UTC_TIMESTAMP(), ?)
+     ON DUPLICATE KEY UPDATE status = 'submitted', submitted_at = UTC_TIMESTAMP(), submission_text = VALUES(submission_text)`,
+    [id, studentId, submissionText],
+  );
+  res.json({ data: { id, status: 'submitted' } });
 });
 
 router.post('/', requireAuth, requireRole('admin'), async (req, res) => {

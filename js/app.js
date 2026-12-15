@@ -175,7 +175,7 @@
     return markup;
   }
 
-  function assignmentMarkup(rows) {
+  function assignmentMarkup(rows, allowSubmit = false) {
     if (!rows.length) {
       return emptyState('No assignments yet.');
     }
@@ -184,11 +184,13 @@
         <div class="list-copy"><span class="badge blue">${escapeHtml(assignment.subjectCode || assignment.subject || 'Course')}</span><span class="badge">${escapeHtml(assignment.status || 'Pending')}</span></div>
         <h3>${escapeHtml(assignment.title)}</h3><p>${escapeHtml(assignment.description || '')}</p>
         <div class="card-foot"><span>${escapeHtml(assignment.subject || assignment.subjectCode || '')}</span><span>Due ${formatDate(assignment.dueAt)}</span></div>
+        ${allowSubmit && Date.parse(assignment.dueAt) >= Date.now() ? `<form class="assignment-submit-form" data-form="assignment-submission" data-assignment-id="${escapeHtml(assignment.id)}"><label class="field"><span>Your response</span><textarea class="input" name="submissionText" rows="4" maxlength="5000" required placeholder="Write your assignment response">${escapeHtml(assignment.submissionText || '')}</textarea></label><button class="btn btn-primary" type="submit">${assignment.status.toLowerCase() === 'submitted' ? 'Update submission' : 'Submit assignment'}</button></form>` : ''}
+        ${allowSubmit && assignment.submissionText ? `<div class="submission-preview"><b>Your submitted response</b><p>${escapeHtml(assignment.submissionText)}</p></div>` : ''}
       </article>`).join('');
   }
 
-  function renderAssignments(rows, target = '#assignment-rows') {
-    const markup = assignmentMarkup(rows);
+  function renderAssignments(rows, target = '#assignment-rows', allowSubmit = false) {
+    const markup = assignmentMarkup(rows, allowSubmit);
     const element = document.querySelector(target);
     if (element) element.innerHTML = markup;
     return markup;
@@ -307,7 +309,7 @@
     } else if (page === 'assignments') {
       const rows = await request('/assignments');
       target.innerHTML = `<div class="page-heading"><h1>Assignments</h1><p>Review your course work and due dates.</p></div><div class="assignment-grid" id="assignment-rows"></div>`;
-      renderAssignments(rows);
+      renderAssignments(rows, '#assignment-rows', true);
     } else if (page === 'timetable') {
       const rows = await request('/timetable');
       target.innerHTML = `<div class="page-heading"><h1>Weekly timetable</h1><p>Your scheduled classes by day and time.</p></div><article class="card"><div class="card-body compact-list" id="timetable-rows"></div></article>`;
@@ -371,16 +373,17 @@
   }
 
   async function loadAdminDashboard() {
-    const [overview, students, subjects, submissions] = await Promise.all([
+    const [overview, students, subjects, submissions, auditLog] = await Promise.all([
       request('/admin/overview'),
       request('/admin/students'),
       request('/admin/subjects'),
       request('/admin/assignment-submissions'),
+      request('/admin/audit-log'),
     ]);
-    renderAdmin(overview, students, subjects, submissions);
+    renderAdmin(overview, students, subjects, submissions, auditLog);
   }
 
-  function renderAdmin(overview, students, subjects, submissions) {
+  function renderAdmin(overview, students, subjects, submissions, auditLog) {
     const subjectOptions = subjects.map((subject) => `<option value="${escapeHtml(subject.code)}">${escapeHtml(subject.code)} · ${escapeHtml(subject.name)} (${escapeHtml(subject.course)} / ${escapeHtml(subject.semester)})</option>`).join('');
     const studentOptions = students.map((student) => `<option value="${escapeHtml(student.studentNumber)}">${escapeHtml(student.studentNumber)} · ${escapeHtml(student.name)}</option>`).join('');
     content().innerHTML = `
@@ -390,7 +393,8 @@
         <section class="card form-card"><div class="card-head"><div><h2>Student directory</h2><p>Search active student profiles.</p></div></div><label for="admin-student-search">Search students</label><input class="input" id="admin-student-search" type="search" placeholder="Name, ID, course, or email"><div class="table-wrap"><table class="data-table"><thead><tr><th>Student</th><th>Course</th><th>Attendance</th></tr></thead><tbody id="admin-students">${studentRows(students)}</tbody></table></div></section>
         <section class="card form-card"><div class="card-head"><div><h2>Upcoming events</h2><p>Next published campus events.</p></div></div><div class="compact-list">${overview.upcomingEvents.length ? overview.upcomingEvents.map((event) => `<div class="list-row"><div class="list-copy"><b>${escapeHtml(event.title)}</b><small>${formatDate(event.startsAt)} · ${escapeHtml(event.location)}</small></div><span class="badge blue">${escapeHtml(event.eventType)}</span></div>`).join('') : emptyState('No upcoming events.')}</div></section>
       </div>
-      <section class="card form-card"><div class="card-head"><div><h2>Assignment submissions</h2><p>Review and update submission status for each student.</p></div></div><div class="table-wrap"><table class="data-table"><thead><tr><th>Assignment</th><th>Student</th><th>Due date</th><th>Status</th><th>Action</th></tr></thead><tbody>${submissionRows(submissions)}</tbody></table></div></section>
+      <section class="card form-card"><div class="card-head"><div><h2>Assignment submissions</h2><p>Review student responses and update submission status.</p></div></div><div class="table-wrap"><table class="data-table"><thead><tr><th>Assignment</th><th>Student</th><th>Due date</th><th>Response</th><th>Status</th><th>Action</th></tr></thead><tbody>${submissionRows(submissions)}</tbody></table></div></section>
+      <section class="card form-card"><div class="card-head"><div><h2>Admin activity</h2><p>Recent successful changes made by administrators.</p></div></div><div class="table-wrap"><table class="data-table"><thead><tr><th>When</th><th>Administrator</th><th>Action</th><th>Resource</th><th>Result</th></tr></thead><tbody>${auditRows(auditLog)}</tbody></table></div></section>
       <div class="admin-columns">
         <form class="card form-card" data-form="announcement"><div class="card-head"><div><h2>Publish announcement</h2><p>Share an update with students.</p></div></div><div class="field"><label for="notice-title">Title</label><input class="input" id="notice-title" name="title" required minlength="3"></div><div class="field"><label for="notice-category">Category</label><input class="input" id="notice-category" name="category" required value="Academic"></div><div class="field"><label for="notice-body">Message</label><textarea class="input" id="notice-body" name="body" rows="3" required></textarea></div><button class="btn btn-primary" type="submit">Publish announcement</button></form>
         <form class="card form-card" data-form="event"><div class="card-head"><div><h2>Create campus event</h2><p>Publish an upcoming activity.</p></div></div><div class="field"><label>Title</label><input class="input" name="title" required minlength="3"></div><div class="field"><label>Event type</label><input class="input" name="eventType" required value="Campus"></div><div class="field"><label>Description</label><textarea class="input" name="description" rows="2" required></textarea></div><div class="field"><label>Starts at</label><input class="input" name="startsAt" type="datetime-local" required></div><div class="field"><label>Location</label><input class="input" name="location" required></div><button class="btn btn-primary" type="submit">Create event</button></form>
@@ -401,12 +405,13 @@
   }
 
   function submissionRows(submissions) {
-    if (!submissions.length) return '<tr><td colspan="5">No assignment submissions to review.</td></tr>';
+    if (!submissions.length) return '<tr><td colspan="6">No assignment submissions to review.</td></tr>';
     return submissions.map((submission) => `
       <tr data-submission-row>
         <td><b>${escapeHtml(submission.assignmentTitle)}</b><br><span class="muted">${escapeHtml(submission.subjectCode)} · ${escapeHtml(submission.subjectName)}</span></td>
         <td><b>${escapeHtml(submission.studentName)}</b><br><span class="muted">${escapeHtml(submission.studentNumber)}</span></td>
         <td>${formatDate(submission.dueAt)}</td>
+        <td>${submission.submissionText ? `<details><summary>View response</summary><p>${escapeHtml(submission.submissionText)}</p></details>` : '<span class="muted">No response yet</span>'}</td>
         <td><select aria-label="Status for ${escapeHtml(submission.assignmentTitle)} - ${escapeHtml(submission.studentName)}">
           <option value="pending"${submission.status === 'pending' ? ' selected' : ''}>Pending</option>
           <option value="in_progress"${submission.status === 'in_progress' ? ' selected' : ''}>In progress</option>
@@ -414,6 +419,11 @@
         </select></td>
         <td><button class="btn btn-secondary" type="button" data-action="assignment-status-save" data-assignment-id="${escapeHtml(submission.assignmentId)}" data-student-number="${escapeHtml(submission.studentNumber)}">Save status</button></td>
       </tr>`).join('');
+  }
+
+  function auditRows(entries) {
+    if (!entries.length) return '<tr><td colspan="5">No administrator changes recorded yet.</td></tr>';
+    return entries.map((entry) => `<tr><td>${formatDate(entry.createdAt, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</td><td>${escapeHtml(entry.actorEmail || 'Deleted account')}</td><td>${escapeHtml(entry.action)}</td><td>${escapeHtml(entry.resource)}</td><td>${escapeHtml(entry.statusCode)}</td></tr>`).join('');
   }
 
   function studentRows(students) {
@@ -488,6 +498,21 @@
     if (!type) return;
     event.preventDefault();
     if (!form.reportValidity()) return;
+    if (type === 'assignment-submission') {
+      try {
+        const assignmentId = form.dataset.assignmentId;
+        const submissionText = form.elements.namedItem('submissionText')?.value || '';
+        await request(`/assignments/${encodeURIComponent(assignmentId)}/submit`, {
+          method: 'POST', body: JSON.stringify({ submissionText }),
+        });
+        const rows = await request('/assignments');
+        renderAssignments(rows, '#assignment-rows', true);
+        showMessage('Assignment submitted successfully.', 'success');
+      } catch (failure) {
+        showMessage(failure.message);
+      }
+      return;
+    }
     try {
       if (type === 'announcement') {
         await request('/announcements', { method: 'POST', body: JSON.stringify(formData(form, ['title', 'body', 'category'])) });

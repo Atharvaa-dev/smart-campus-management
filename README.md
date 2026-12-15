@@ -2,28 +2,6 @@
 
 Smart Campus is a full-stack campus portal. It keeps the existing HTML, CSS, and vanilla JavaScript pages and serves them from an Express API backed by MySQL.
 
-## Demo login accounts
-
-Use these credentials to quickly verify that the website is working locally after setup.
-
-### Admin account
-
-- Email: halamatharva4@gmail.com
-- Full name: Atharva Halam
-- Password: Admin@202666
-- Role: Admin
-
-### Student account
-
-- Email: aarav.sharma@example.com
-- Full name: Aarav Sharma
-- Student number: STU-2026-0101
-- Course: B.Tech Computer Science
-- Semester: Semester 4
-- Phone number: 9000000101
-- Password: CampusTest@2027
-- Role: Student
-
 ## Quick check to confirm the website works
 
 1. Install dependencies:
@@ -46,7 +24,7 @@ Use these credentials to quickly verify that the website is working locally afte
    http://localhost:3000
    ```
 
-5. Log in using one of the demo accounts above.
+5. Create accounts with `npm run admin:create` and `npm run student:create` as described below, then sign in with those accounts.
 
 6. Verify that the app loads correctly:
    - Admin login opens the admin dashboard.
@@ -54,7 +32,7 @@ Use these credentials to quickly verify that the website is working locally afte
    - Pages load without errors.
    - You can navigate between dashboard sections such as attendance, timetable, assignments, announcements, and events.
 
-7. For a quick check, sign in with the admin account first to confirm the admin area works, then sign out and log in with the student account to confirm the student view works.
+7. Check both roles: the admin account should open the admin dashboard, and the student account should open the student dashboard.
 
 Smart Campus is a full-stack campus portal. It keeps the existing HTML, CSS, and vanilla JavaScript pages and serves them from an Express API backed by MySQL.
 
@@ -102,7 +80,7 @@ From the project root:
 npm install
 ```
 
-Create a student for the optional attendance seed. The command prompts for a password without echoing it; use at least 12 characters. Keep the sample student number if you want the seed's sample a[...]
+Create a student for the optional attendance seed. The command asks for a password that is visible while typing in the terminal; use at least 12 characters. Keep the sample student number if you want the seed's sample a[...]
 
 ```powershell
 npm run student:create -- --email aarav.sharma@campus.edu --name "Aarav Sharma" --student-number STU-2024-0187 --course "B.Tech Computer Science" --semester "Semester 4" --phone "+91 98765 43210"
@@ -163,6 +141,7 @@ All successful API responses use a `{ "data": ... }` envelope. Validation errors
 | `GET /api/attendance` | Student | Subject totals and attendance percentages |
 | `POST /api/attendance/records` | Admin | Add or update an attendance record |
 | `GET /api/assignments` | Signed in | List course assignments and personal submission states |
+| `POST /api/assignments/:id/submit` | Student | Submit or update a text response before the due date |
 | `POST /api/assignments` | Admin | Create an assignment |
 | `PUT /api/assignments/:id/status` | Admin | Manage a student's submission status |
 | `GET /api/timetable` | Signed in | List timetable entries |
@@ -179,7 +158,7 @@ All successful API responses use a `{ "data": ... }` envelope. Validation errors
 | `PUT /api/announcements/:id/read` | Student | Mark a notice read |
 | `DELETE /api/announcements/:id/read` | Student | Mark a notice unread |
 
-Login returns an HTTP-only, same-site session cookie. The database stores only an HMAC hash of each random session token. Passwords are stored as bcrypt hashes. API writes use validated request b[...]
+Login returns an HTTP-only, same-site session cookie. The database stores only an HMAC hash of each random session token. Passwords are stored as bcrypt hashes. Successful admin writes are recorded in an audit log without request bodies. Assignment responses are text-only in this release. API writes use validated request bodies.
 
 Admin write payload examples:
 
@@ -269,3 +248,14 @@ server/src/auth.js           Secure sessions and role middleware
 server/src/cli/              Interactive account creation
 server/src/routes/           Student, admin, and shared REST route modules
 ```
+
+
+## Upgrade an existing database
+
+If your database was initialized before text assignment submissions and the admin audit log were added, apply the one-time migration from the project root:
+
+```powershell
+Get-Content -Raw migration-001-submissions-audit.sql | mysql -u root -p smart_campus
+```
+
+Skip this migration for a new database created from the current `schema.sql`. Assignment responses currently support plain text up to 5,000 characters; file attachments require a configured object-storage service. The admin audit log stores successful admin write methods, endpoint paths, status codes, actor IDs, and timestamps. It does not store request bodies.
