@@ -80,6 +80,19 @@ router.get('/subjects', async (req, res) => {
   res.json({ data: rows });
 });
 
+router.get('/audit-log', async (_req, res) => {
+  const [rows] = await pool.execute(
+    `SELECT log.id, log.action, log.resource, log.status_code AS statusCode,
+            DATE_FORMAT(log.created_at, '%Y-%m-%dT%H:%i:%s') AS createdAt,
+            u.email AS actorEmail
+     FROM admin_audit_log log
+     LEFT JOIN users u ON u.id = log.actor_user_id
+     ORDER BY log.created_at DESC, log.id DESC
+     LIMIT 100`,
+  );
+  res.json({ data: rows });
+});
+
 router.get('/assignment-submissions', async (_req, res) => {
   const [rows] = await pool.execute(
     `SELECT
@@ -90,7 +103,8 @@ router.get('/assignment-submissions', async (_req, res) => {
        s.student_number AS studentNumber,
        s.full_name AS studentName,
        DATE_FORMAT(a.due_at, '%Y-%m-%dT%H:%i:%s') AS dueAt,
-       COALESCE(submission.status, 'pending') AS status
+       COALESCE(submission.status, 'pending') AS status,
+       submission.submission_text AS submissionText
      FROM assignments a
      JOIN subjects sub ON sub.id = a.subject_id
      JOIN students s

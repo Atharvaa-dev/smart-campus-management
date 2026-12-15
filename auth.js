@@ -53,12 +53,13 @@ async function requireAuth(req, res, next) {
      FROM user_sessions us
      JOIN users u ON u.id = us.user_id
      LEFT JOIN students s ON s.user_id = u.id
-     WHERE us.token_hash = ? AND us.expires_at > UTC_TIMESTAMP()
+     WHERE us.token_hash = ? AND us.expires_at > UTC_TIMESTAMP() AND u.is_active = TRUE
      LIMIT 1`,
     [tokenHash],
   );
 
   if (!rows.length) {
+    await pool.execute('DELETE FROM user_sessions WHERE token_hash = ?', [tokenHash]);
     clearSessionCookie(res, config.NODE_ENV === 'production');
     return next(new HttpError(401, 'Authentication required.'));
   }

@@ -91,6 +91,20 @@ app.use('/api/auth', rateLimit({
   skipSuccessfulRequests: true,
 }), require('./auth'));
 
+// Record successful admin writes without storing request bodies or sensitive query values.
+app.use('/api', (req, res, next) => {
+  res.on('finish', () => {
+    if (req.user?.role !== 'admin' || !['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) || res.statusCode >= 400) return;
+    void pool.execute(
+      'INSERT INTO admin_audit_log (actor_user_id, action, resource, status_code) VALUES (?, ?, ?, ?)',
+      [req.user.id, req.method, req.path, res.statusCode],
+    ).catch((error) => {
+      console.warn('Admin audit log insert failed.', error.code || 'unknown database error');
+    });
+  });
+  next();
+});
+
 // Each router owns a feature area; the router applies its own authentication and role rules.
 app.use('/api/profile', require('./profile'));
 app.use('/api/attendance', require('./attendance'));
