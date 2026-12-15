@@ -101,6 +101,21 @@
     ['settings', 'Settings', '/settings.html'],
   ];
 
+  function navIcon(key) {
+    const icons = {
+      dashboard: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>',
+      attendance: '<path d="M4 19V5M4 19h17"/><path d="M8 15v-4m4 4V7m4 8v-6m4 6V4"/>',
+      assignments: '<path d="M7 4h10M7 8h10M7 12h7M6 3h12a2 2 0 0 1 2 2v14H4V5a2 2 0 0 1 2-2z"/>',
+      timetable: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
+      events: '<path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="5"/>',
+      announcements: '<path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
+      profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+      settings: '<circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2A1.7 1.7 0 0 0 8 17.4l-.1.1a1.7 1.7 0 0 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4.2a1.7 1.7 0 0 1 0-3.4h.2A1.7 1.7 0 0 0 5.6 8l-.1-.1a1.7 1.7 0 0 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2v-.2a1.7 1.7 0 0 1 3.4 0v.2A1.7 1.7 0 0 0 17.2 6l.1-.1a1.7 1.7 0 0 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.4.3z"/>',
+      admin: '<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="m9 12 2 2 4-4"/>',
+    };
+    return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[key] || icons.dashboard}</svg>`;
+  }
+
   function renderShell() {
     const isAdmin = currentUser.role === 'admin';
     const links = isAdmin ? [['admin', 'Admin dashboard', '/admin.html']] : navItems;
@@ -111,12 +126,12 @@
           <a class="brand" href="${isAdmin ? '/admin.html' : '/index.html'}"><span class="brand-mark" aria-hidden="true">SC</span><span>Smart Campus</span></a>
           <p class="nav-label">${isAdmin ? 'Administration' : 'Student portal'}</p>
           <nav class="nav-list" aria-label="Main navigation">
-            ${links.map(([key, label, href]) => `<a class="nav-link${page === key ? ' active' : ''}" href="${href}"${page === key ? ' aria-current="page"' : ''}>${escapeHtml(label)}</a>`).join('')}
+            ${links.map(([key, label, href]) => `<a class="nav-link${page === key ? ' active' : ''}" href="${href}"${page === key ? ' aria-current="page"' : ''}>${navIcon(key)}<span>${escapeHtml(label)}</span></a>`).join('')}
           </nav>
           <div class="nav-bottom">
-            ${isAdmin ? '' : '<a class="nav-link" href="/profile.html">My profile</a>'}
-            <button class="nav-link logout-button" type="button" data-action="logout">Sign out</button>
-            <p class="sidebar-note">Smart Campus Management</p>
+            ${isAdmin ? '' : '<a class="nav-link" href="/profile.html">' + navIcon('profile') + '<span>My profile</span></a>'}
+            <button class="nav-link logout-button" type="button" data-action="logout">${navIcon('profile')}<span>Sign out</span></button>
+            <div class="sidebar-promo"><span class="promo-mark" aria-hidden="true">✦</span><b>Make this week count</b><span>Check your timetable and stay on track.</span><a href="/timetable.html">View timetable <span aria-hidden="true">↗</span></a></div>
           </div>
         </aside>
         <main class="main">
@@ -262,9 +277,23 @@
     dashboardData = data;
     const attendance = Number(data.attendance.attendancePercent) || 0;
     const unread = data.announcements.filter((notice) => !notice.isRead).length;
+    const nextAssignment = data.assignments.find((item) => Date.parse(item.dueAt) >= Date.now());
+    const nextEvent = data.events[0];
     const target = content();
     target.innerHTML = `
-      <div class="welcome-row"><div><h1>Welcome, ${escapeHtml(currentUser.student?.name || 'student')}</h1><p>${escapeHtml(currentUser.student?.course || '')} · ${escapeHtml(currentUser.student?.semester || '')}</p></div><div class="dashboard-tools"><span class="date-label">${formatDate(new Date(), { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</span><button class="btn btn-secondary" type="button" data-action="dashboard-refresh">Refresh dashboard</button></div></div>
+      <section class="dashboard-hero">
+        <div class="dashboard-hero-copy">
+          <span class="hero-kicker">YOUR CAMPUS, IN RHYTHM</span>
+          <h1>Welcome back,<br>${escapeHtml(currentUser.student?.name || 'student')}</h1>
+          <p>${escapeHtml(currentUser.student?.course || '')} · ${escapeHtml(currentUser.student?.semester || '')}</p>
+          <div class="hero-actions"><span>${formatDate(new Date(), { weekday: 'long', month: 'long', day: 'numeric' })}</span><button class="btn hero-button" type="button" data-action="dashboard-refresh">Refresh overview <span aria-hidden="true">↗</span></button></div>
+        </div>
+        <div class="hero-feature-grid">
+          <a class="hero-feature feature-yellow" href="/attendance.html"><span class="hero-feature-index">01 / PROGRESS</span><strong>${attendance}%</strong><span>Attendance</span><small>${Number(data.attendance.attendedClasses) || 0} of ${Number(data.attendance.totalClasses) || 0} classes</small><i aria-hidden="true">↗</i></a>
+          <a class="hero-feature feature-purple" href="/assignments.html"><span class="hero-feature-index">02 / NEXT UP</span><strong>${escapeHtml(nextAssignment?.title || 'All caught up')}</strong><span>${nextAssignment ? `Due ${formatDate(nextAssignment.dueAt)}` : 'No upcoming deadlines'}</span><i aria-hidden="true">↗</i></a>
+          <a class="hero-feature feature-paper" href="/events.html"><span class="hero-feature-index">03 / CAMPUS</span><strong>${escapeHtml(nextEvent?.title || 'Campus events')}</strong><span>${nextEvent ? formatDate(nextEvent.startsAt) : 'Discover what is happening'}</span><i aria-hidden="true">↗</i></a>
+        </div>
+      </section>
       <div class="stats-grid">
         ${stat('Attendance', `${attendance}%`, `${data.attendance.attendedClasses || 0} of ${data.attendance.totalClasses || 0} classes attended`)}
         ${stat('Assignments', data.assignments.length, 'For your course and semester')}
@@ -272,13 +301,13 @@
         ${stat('Unread announcements', unread, 'Unread campus notices')}
       </div>
       <div class="dashboard-grid">
-        <article class="card"><div class="card-head"><div><h2>Attendance by subject</h2><p>Based on your recorded classes</p></div><a class="link-button" href="/attendance.html">View attendance</a></div><div id="attendance-subjects" class="card-body attendance-list">${attendanceMarkup(data.attendance)}</div></article>
-        <article class="card"><div class="card-head"><div><h2>Weekly timetable</h2><p>Your scheduled classes</p></div><a class="link-button" href="/timetable.html">Full timetable</a></div><div id="timetable-rows" class="card-body compact-list">${timetableMarkup(data.timetable)}</div></article>
+        <article class="card"><div class="card-head"><div><span class="section-kicker">LEARNING</span><h2>Attendance by subject</h2><p>Based on your recorded classes</p></div><a class="link-button" href="/attendance.html">View attendance <span aria-hidden="true">↗</span></a></div><div id="attendance-subjects" class="card-body attendance-list">${attendanceMarkup(data.attendance)}</div></article>
+        <article class="card"><div class="card-head"><div><span class="section-kicker">YOUR WEEK</span><h2>Weekly timetable</h2><p>Your scheduled classes by day and time</p></div><a class="link-button" href="/timetable.html">Full timetable <span aria-hidden="true">↗</span></a></div><div id="timetable-rows" class="card-body compact-list">${timetableMarkup(data.timetable)}</div></article>
       </div>
       <div class="lower-grid dashboard-lower">
-        <article class="card"><div class="card-head"><div><h2>Assignments</h2><p>Upcoming work</p></div><a class="link-button" href="/assignments.html">View all</a></div><div id="assignment-rows" class="card-body compact-list">${assignmentMarkup(data.assignments)}</div></article>
-        <article class="card"><div class="card-head"><div><h2>Campus events</h2><p>Upcoming activities</p></div><a class="link-button" href="/events.html">Explore events</a></div><div id="event-cards" class="card-body compact-list">${eventMarkup(data.events)}</div></article>
-        <article class="card"><div class="card-head"><div><h2>Announcements</h2><p>Campus updates</p></div><a class="link-button" href="/announcements.html">All notices</a></div><div id="notice-list" class="card-body compact-list">${announcementMarkup(data.announcements)}</div></article>
+        <article class="card"><div class="card-head"><div><span class="section-kicker">KEEP MOVING</span><h2>Assignments</h2><p>Upcoming work</p></div><a class="link-button" href="/assignments.html">View all <span aria-hidden="true">↗</span></a></div><div id="assignment-rows" class="card-body compact-list">${assignmentMarkup(data.assignments)}</div></article>
+        <article class="card"><div class="card-head"><div><span class="section-kicker">ON CAMPUS</span><h2>Campus events</h2><p>Upcoming activities</p></div><a class="link-button" href="/events.html">Explore events <span aria-hidden="true">↗</span></a></div><div id="event-cards" class="card-body compact-list">${eventMarkup(data.events)}</div></article>
+        <article class="card"><div class="card-head"><div><span class="section-kicker">CAMPUS NOTES</span><h2>Announcements</h2><p>Important updates</p></div><a class="link-button" href="/announcements.html">All notices <span aria-hidden="true">↗</span></a></div><div id="notice-list" class="card-body compact-list">${announcementMarkup(data.announcements)}</div></article>
       </div>`;
     renderAttendance(data.attendance);
     renderTimetable(data.timetable);
