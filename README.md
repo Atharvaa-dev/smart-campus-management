@@ -259,3 +259,16 @@ Get-Content -Raw migration-001-submissions-audit.sql | mysql -u root -p smart_ca
 ```
 
 Skip this migration for a new database created from the current `schema.sql`. Assignment responses currently support plain text up to 5,000 characters; file attachments require a configured object-storage service. The admin audit log stores successful admin write methods, endpoint paths, status codes, actor IDs, and timestamps. It does not store request bodies.
+
+
+## TiDB Cloud for Vercel
+
+The app supports TiDB Cloud Starter through the TiDB Cloud Serverless Driver. This uses the MySQL-compatible SQL already used by the API and connects over HTTP, which suits Vercel functions.
+
+1. Create a TiDB Cloud Starter instance in **MySQL Compatible** mode.
+2. In the TiDB Cloud connection dialog, select **Public Endpoint** and **Serverless Driver**. Generate a database password and keep it private.
+3. Create the `smart_campus` database and apply the current `schema.sql` and `seed.sql`.
+4. Set `DATABASE_URL` in Vercel to the TiDB Serverless Driver connection URL, and keep `SESSION_SECRET` configured.
+5. Redeploy the Vercel project.
+
+The `DATABASE_URL` variable is preferred when present. For local MySQL, use the `MYSQL_*` variables in `.env`. Do not commit or share the database URL because it contains a password.
