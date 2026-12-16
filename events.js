@@ -13,12 +13,12 @@ const eventSchema = z.object({
   location: z.string().trim().min(2).max(180),
 });
 
-router.get('/', requireAuth, async (req, res) => {
-  if (req.user.role === 'student' && !req.user.student_id) {
+async function loadEvents(user) {
+  if (user.role === 'student' && !user.student_id) {
     throw new HttpError(403, 'This account has no student profile.');
   }
 
-  const studentId = req.user.role === 'student' ? req.user.student_id : null;
+  const studentId = user.role === 'student' ? user.student_id : null;
   const [rows] = await pool.execute(
     `SELECT e.id, e.title, e.description, e.event_type AS eventType,
             DATE_FORMAT(e.starts_at, '%Y-%m-%dT%H:%i:%s') AS startsAt,
@@ -30,7 +30,11 @@ router.get('/', requireAuth, async (req, res) => {
      ORDER BY e.starts_at`,
     [studentId],
   );
-  res.json({ data: rows.map((row) => ({ ...row, registered: Boolean(row.registered) })) });
+  return rows.map((row) => ({ ...row, registered: Boolean(row.registered) }));
+}
+
+router.get('/', requireAuth, async (req, res) => {
+  res.json({ data: await loadEvents(req.user) });
 });
 
 router.post('/', requireAuth, requireRole('admin'), async (req, res) => {
@@ -79,3 +83,5 @@ router.delete('/:id/registration', requireAuth, requireStudent, async (req, res)
 });
 
 module.exports = router;
+
+module.exports.loadEvents = loadEvents;
