@@ -2384,3 +2384,81 @@ body { color: var(--ink); background: #fbf8ef; font-size: 14px; letter-spacing: 
     .page-heading, .stats-grid, .dashboard-grid, .lower-grid, .profile-layout, .assignment-grid, .event-grid { animation: none !important; }
     .hero-feature:hover, .stat-card:hover, .card:hover { transform: none; }
 }
+
+
+/* Readability pass. Keep supporting copy readable in both color schemes. */
+body { font-size: 15px; }
+.nav-link { font-size: 14px; }
+.nav-label, .topbar .eyebrow { font-size: 12px; }
+.page-title { font-size: 16px; }
+.student-menu span { font-size: 13px; }
+.content p, .notice-content p, .setting-row small, .schedule-row small, .list-copy small { font-size: 14px; line-height: 1.6; }
+.page-heading p, .card-head p, .assignment-card p, .event-card p { font-size: 15px; line-height: 1.65; }
+.card-head h2, .assignment-card h3, .event-card h3 { font-size: 18px; }
+.section-kicker, .hero-feature-index { font-size: 11px; }
+.link-button, .data-table details summary { font-size: 13px; }
+.stat-top, .stat-meta, .card-foot, .notice-meta, .profile-detail, .data-table td { font-size: 13px; }
+.stat-value { font-size: 29px; }
+.hero-feature > span:not(.hero-feature-index) { font-size: 13px; }
+.hero-feature small { font-size: 12px; }
+.hero-feature strong { font-size: clamp(17px, 1.5vw, 22px); }
+.field label, .form-card > label, .login-form label { font-size: 14px; }
+.input, select, textarea { font-size: 15px; }
+.btn, .notice-actions .btn { font-size: 13px; }
+.data-table thead th { font-size: 12px; }
+.data-table details p { font-size: 13px; line-height: 1.6; }
+.flow-controls, .flow-controls button { font-size: 12px; }
+.login-form > p, .login-help { font-size: 14px; line-height: 1.6; }
+.login-brand-panel > div > p { font-size: 17px; line-height: 1.7; }
+@media (max-width: 760px) {
+  .nav-link { font-size: 15px; }
+  .hero-feature-index { font-size: 10px; }
+  .hero-feature > span:not(.hero-feature-index) { font-size: 12px; }
+  .hero-feature small { font-size: 11px; }
+  .student-menu span { font-size: 12px; }
+}
+
+/* Dark surfaces use brighter text for links, metadata and table content. */
+:root[data-theme="dark"] .content { color: #f5eee7; }
+:root[data-theme="dark"] .content p,
+:root[data-theme="dark"] .content li,
+:root[data-theme="dark"] .content label,
+:root[data-theme="dark"] .content small,
+:root[data-theme="dark"] .content .muted,
+:root[data-theme="dark"] .content .notice-meta,
+:root[data-theme="dark"] .content .schedule-row small,
+:root[data-theme="dark"] .content .list-copy small,
+:root[data-theme="dark"] .content .setting-row small,
+:root[data-theme="dark"] .content .card-foot,
+:root[data-theme="dark"] .content .profile-detail span { color: #d7c9bc; }
+:root[data-theme="dark"] .content .section-kicker,
+:root[data-theme="dark"] .content .link-button,
+:root[data-theme="dark"] .content .data-table details summary { color: #e7b890; }
+:root[data-theme="dark"] .content .page-heading h1,
+:root[data-theme="dark"] .content h2,
+:root[data-theme="dark"] .content h3,
+:root[data-theme="dark"] .content .notice-title,
+:root[data-theme="dark"] .content .profile-detail b,
+:root[data-theme="dark"] .content .setting-row b,
+:root[data-theme="dark"] .content .data-table td,
+:root[data-theme="dark"] .content .empty-state,
+:root[data-theme="dark"] .content .loading-state { color: #f5eee7; }
+:root[data-theme="dark"] .content .data-table thead th { color: #e5d8cb; }
+:root[data-theme="dark"] .content .data-table details p { color: #d7c9bc; }
+:root[data-theme="dark"] .content .notice.unread { color: #f5eee7; background: #29231e; }
+:root[data-theme="dark"] .content .notice { border-color: #453a30; }
+:root[data-theme="dark"] .content .event-date { color: #3b291b; background: #e7c39f; }
+:root[data-theme="dark"] .content .badge { font-size: 12px; }
+:root[data-theme="dark"] .content .stat-top,
+:root[data-theme="dark"] .content .stat-meta { color: #d7c9bc; }
+:root[data-theme="dark"] .content .form-card > label,
+:root[data-theme="dark"] .content .field label { color: #e3d5c8; }
+:root[data-theme="dark"] .content .input,
+:root[data-theme="dark"] .content select,
+:root[data-theme="dark"] .content textarea { color: #f7f1eb; background: #100f0d; border-color: #675543; }
+:root[data-theme="dark"] .content .input::placeholder,
+:root[data-theme="dark"] .content textarea::placeholder { color: #c4b4a5; opacity: 1; }
+:root[data-theme="dark"] .topbar .eyebrow,
+:root[data-theme="dark"] .student-menu span { color: #d7c9bc; }
+:root[data-theme="dark"] .nav-link { color: #e0d5ca; }
+:root[data-theme="dark"] .sidebar .nav-label { color: #c4b4a5; }
