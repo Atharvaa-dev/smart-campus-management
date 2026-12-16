@@ -2462,3 +2462,146 @@ body { font-size: 15px; }
 :root[data-theme="dark"] .student-menu span { color: #d7c9bc; }
 :root[data-theme="dark"] .nav-link { color: #e0d5ca; }
 :root[data-theme="dark"] .sidebar .nav-label { color: #c4b4a5; }
+
+
+/* Readability pass. Keep supporting copy readable in both color schemes. */
+body { font-size: 15px; }
+.nav-link { font-size: 14px; }
+.nav-label, .topbar .eyebrow { font-size: 12px; }
+.page-title { font-size: 16px; }
+.student-menu span { font-size: 13px; }
+.content p, .notice-content p, .setting-row small, .schedule-row small, .list-copy small { font-size: 14px; line-height: 1.6; }
+.page-heading p, .card-head p, .assignment-card p, .event-card p { font-size: 15px; line-height: 1.65; }
+.card-head h2, .assignment-card h3, .event-card h3 { font-size: 18px; }
+.section-kicker, .hero-feature-index { font-size: 11px; }
+.link-button, .data-table details summary { font-size: 13px; }
+.stat-top, .stat-meta, .card-foot, .notice-meta, .profile-detail, .data-table td { font-size: 13px; }
+.stat-value { font-size: 29px; }
+.hero-feature > span:not(.hero-feature-index) { font-size: 13px; }
+.hero-feature small { font-size: 12px; }
+.hero-feature strong { font-size: clamp(17px, 1.5vw, 22px); }
+.field label, .form-card > label, .login-form label { font-size: 14px; }
+.input, select, textarea { font-size: 15px; }
+.btn, .notice-actions .btn { font-size: 13px; }
+.data-table thead th { font-size: 12px; }
+.data-table details p { font-size: 13px; line-height: 1.6; }
+.flow-controls, .flow-controls button { font-size: 12px; }
+.login-form > p, .login-help { font-size: 14px; line-height: 1.6; }
+.login-brand-panel > div > p { font-size: 17px; line-height: 1.7; }
+@media (max-width: 760px) {
+  .nav-link { font-size: 15px; }
+  .hero-feature-index { font-size: 10px; }
+  .hero-feature > span:not(.hero-feature-index) { font-size: 12px; }
+  .hero-feature small { font-size: 11px; }
+  .student-menu span { font-size: 12px; }
+}
+
+/* Dark surfaces use brighter text for links, metadata and table content. */
+:root[data-theme="dark"] .content { color: #f5eee7; }
+:root[data-theme="dark"] .content p,
+:root[data-theme="dark"] .content li,
+:root[data-theme="dark"] .content label,
+:root[data-theme="dark"] .content small,
+:root[data-theme="dark"] .content .muted,
+:root[data-theme="dark"] .content .notice-meta,
+:root[data-theme="dark"] .content .schedule-row small,
+:root[data-theme="dark"] .content .list-copy small,
+:root[data-theme="dark"] .content .setting-row small,
+:root[data-theme="dark"] .content .card-foot,
+:root[data-theme="dark"] .content .profile-detail span { color: #d7c9bc; }
+:root[data-theme="dark"] .content .section-kicker,
+:root[data-theme="dark"] .content .link-button,
+:root[data-theme="dark"] .content .data-table details summary { color: #e7b890; }
+:root[data-theme="dark"] .content .page-heading h1,
+:root[data-theme="dark"] .content h2,
+:root[data-theme="dark"] .content h3,
+:root[data-theme="dark"] .content .notice-title,
+:root[data-theme="dark"] .content .profile-detail b,
+:root[data-theme="dark"] .content .setting-row b,
+:root[data-theme="dark"] .content .data-table td,
+:root[data-theme="dark"] .content .empty-state,
+:root[data-theme="dark"] .content .loading-state { color: #f5eee7; }
+:root[data-theme="dark"] .content .data-table thead th { color: #e5d8cb; }
+:root[data-theme="dark"] .content .data-table details p { color: #d7c9bc; }
+:root[data-theme="dark"] .content .notice.unread { color: #f5eee7; background: #29231e; }
+:root[data-theme="dark"] .content .notice { border-color: #453a30; }
+:root[data-theme="dark"] .content .event-date { color: #3b291b; background: #e7c39f; }
+:root[data-theme="dark"] .content .badge { font-size: 12px; }
+:root[data-theme="dark"] .content .stat-top,
+:root[data-theme="dark"] .content .stat-meta { color: #d7c9bc; }
+:root[data-theme="dark"] .content .form-card > label,
+:root[data-theme="dark"] .content .field label { color: #e3d5c8; }
+:root[data-theme="dark"] .content .input,
+:root[data-theme="dark"] .content select,
+:root[data-theme="dark"] .content textarea { color: #f7f1eb; background: #100f0d; border-color: #675543; }
+:root[data-theme="dark"] .content .input::placeholder,
+:root[data-theme="dark"] .content textarea::placeholder { color: #c4b4a5; opacity: 1; }
+:root[data-theme="dark"] .topbar .eyebrow,
+:root[data-theme="dark"] .student-menu span { color: #d7c9bc; }
+:root[data-theme="dark"] .nav-link { color: #e0d5ca; }
+:root[data-theme="dark"] .sidebar .nav-label { color: #c4b4a5; }
+
+
+/* Light mode gets its own slow, sunlit glow animation. */
+:root[data-theme="light"] .flow-field-canvas { display: none; }
+:root[data-theme="light"] .flow-controls { display: none; }
+:root[data-theme="light"] .login-screen { background: linear-gradient(135deg, #f1e7d5 0%, #fbf8ef 53%, #fbf8ef 100%); }
+:root[data-theme="light"] .login-brand-panel {
+    color: #34291f;
+    background: linear-gradient(145deg, #f1e7d5, #e9dcc8);
+}
+:root[data-theme="light"] .login-brand-panel::before,
+:root[data-theme="light"] .dashboard-hero::before {
+    position: absolute;
+    z-index: 0;
+    content: "";
+    pointer-events: none;
+    width: min(72vw, 760px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background:
+      radial-gradient(ellipse at 45% 48%, rgba(239, 194, 129, .54) 0%, rgba(228, 169, 112, .28) 26%, rgba(239, 213, 176, .12) 48%, transparent 72%);
+    animation: sunlit-drift 18s cubic-bezier(.45,0,.55,1) infinite alternate;
+    will-change: transform;
+}
+:root[data-theme="light"] .login-brand-panel::before { top: 4%; right: -16%; }
+:root[data-theme="light"] .dashboard-hero::before { top: -42%; right: -11%; opacity: .8; }
+:root[data-theme="light"] .login-brand-panel::after {
+    background: radial-gradient(ellipse at 0% 100%, rgba(238,225,205,.1), rgba(251,248,239,.08) 70%);
+}
+:root[data-theme="light"] .login-brand-panel .brand,
+:root[data-theme="light"] .login-brand-panel h1 { color: #34291f; }
+:root[data-theme="light"] .login-brand-panel .eyebrow,
+:root[data-theme="light"] .login-brand-panel .login-footnote,
+:root[data-theme="light"] .login-brand-panel > div > p { color: #55473a; }
+:root[data-theme="light"] .login-art { background: rgba(255,255,255,.42); border-color: rgba(126,91,56,.16); }
+:root[data-theme="light"] .dashboard-hero {
+    color: #352a20;
+    background: linear-gradient(120deg, #f3ead9, #efe4d1 65%, #f6eddf);
+    border: 1px solid #e1d3bd;
+}
+:root[data-theme="light"] .dashboard-hero::after {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    content: "";
+    pointer-events: none;
+    background: linear-gradient(90deg, rgba(246,239,225,.72), rgba(246,239,225,.12) 62%, rgba(246,239,225,.06));
+}
+:root[data-theme="light"] .dashboard-hero-copy h1 { color: #30251d; }
+:root[data-theme="light"] .dashboard-hero-copy > p,
+:root[data-theme="light"] .dashboard-hero-copy .hero-actions > span { color: #584838; }
+:root[data-theme="light"] .hero-kicker { color: #885d3d; }
+@keyframes sunlit-drift {
+    0% { transform: translate3d(-4%, -2%, 0) scale(.94); }
+    50% { transform: translate3d(4%, 3%, 0) scale(1.04); }
+    100% { transform: translate3d(-1%, 5%, 0) scale(.98); }
+}
+@media (max-width: 760px) {
+    :root[data-theme="light"] .login-brand-panel::before { top: -8%; right: -52%; }
+    :root[data-theme="light"] .dashboard-hero::before { top: -14%; right: -45%; }
+}
+@media (prefers-reduced-motion: reduce) {
+    :root[data-theme="light"] .login-brand-panel::before,
+    :root[data-theme="light"] .dashboard-hero::before { animation: none !important; }
+}
