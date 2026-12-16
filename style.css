@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
 :focus-visible {
     outline: 3px solid #60a5fa;
@@ -1529,7 +1528,7 @@ body { color: var(--ink); background: var(--bg); letter-spacing: .005em }
 .nav-link { min-height: 44px; border-radius: 10px; color: #c7d5e7; transition: background-color .16s ease, color .16s ease }
 .nav-link.active { background: #1c3b61; box-shadow: inset 3px 0 #78adff; color: #fff }
 .nav-link:hover { background: #ffffff12; color: #fff }
-.topbar { height: 78px; background: rgba(15, 31, 51, .96); border-color: var(--line); box-shadow: 0 4px 18px #0002; backdrop-filter: blur(12px) }
+.topbar { height: 78px; background: rgba(15, 31, 51, .96); border-color: var(--line); box-shadow: 0 4px 18px #0002; backdrop-filter: none }
 .eyebrow { color: #9fb2ca; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase }
 .page-title, .welcome-row h1, .page-heading h1 { color: var(--ink); letter-spacing: -.5px }
 .content { max-width: 1600px; margin: 0 auto; padding-top: 32px; padding-bottom: 48px }
@@ -1617,7 +1616,7 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 .login-brand-panel .brand { padding: 0; font-size: 18px }
 .login-brand-panel h1 { max-width: 510px; font-size: clamp(36px, 4vw, 54px); line-height: 1.08; letter-spacing: -1.8px }
 .login-brand-panel p { max-width: 430px; color: #d1e0f2; font-size: 15px; line-height: 1.8 }
-.login-art { max-width: 430px; height: 115px; margin-top: 30px; background: #ffffff12; border-color: #ffffff25; backdrop-filter: blur(8px) }
+.login-art { max-width: 430px; height: 115px; margin-top: 30px; background: #ffffff12; border-color: #ffffff25; backdrop-filter: none }
 .login-art svg { width: 52px; height: 52px }
 .login-panel { color: var(--ink); background: #0e1f34; padding: 42px }
 .login-form { width: min(400px, 100%) }
@@ -1776,7 +1775,7 @@ body { color: var(--ink); background: radial-gradient(ellipse at 82% 0, #e8edff 
     padding: 13px clamp(18px, 3vw, 42px);
     background: rgba(255, 255, 255, .86);
     border-color: #e7ebf4;
-    backdrop-filter: blur(14px);
+    backdrop-filter: none;
 }
 .eyebrow { color: #71809a; font-size: 11px; font-weight: 650; letter-spacing: .045em; text-transform: uppercase }
 .page-title { color: var(--ink); font-size: 15px; letter-spacing: -.2px }
@@ -1887,7 +1886,7 @@ input, select, textarea { transition: border-color .16s ease, box-shadow .16s ea
 .login-screen { background: radial-gradient(ellipse at 15% 85%, #dce4ff 0, transparent 38rem), #f4f6fc }
 .login-brand-panel { background: radial-gradient(circle at 85% 20%, #7585ec42, transparent 22rem), linear-gradient(145deg, #111c3c, #24396d 75%, #344b90) }
 .login-brand-panel h1 { max-width: 480px; font-size: clamp(38px, 5vw, 58px); letter-spacing: -2px; line-height: 1.04 }
-.login-panel { background: rgba(255, 255, 255, .88); backdrop-filter: blur(18px) }
+.login-panel { background: rgba(255, 255, 255, .88); backdrop-filter: none }
 .login-form { width: min(100%, 410px); padding: clamp(25px, 4vw, 38px); border: 1px solid #e6eaf3; border-radius: 22px; background: #fff; box-shadow: 0 20px 55px rgba(22, 35, 70, .09) }
 .login-form h2 { color: var(--ink); font-size: 25px; letter-spacing: -.7px }
 .login-form .btn { width: 100%; min-height: 46px; margin-top: 5px }
@@ -2046,7 +2045,7 @@ body { color: var(--ink); background: #fbf8ef; font-size: 14px; letter-spacing: 
     background: rgba(251, 248, 239, .95);
     border-bottom: 1px solid var(--line);
     box-shadow: none;
-    backdrop-filter: blur(12px);
+    backdrop-filter: none;
 }
 .topbar-left { gap: 14px }
 .eyebrow { color: #8a857a; font-size: 9px; letter-spacing: 1px; font-weight: 700; text-transform: uppercase }

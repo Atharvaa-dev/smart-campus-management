@@ -17,8 +17,8 @@ const entrySchema = z.object({
   path: ['endTime'],
 });
 
-router.get('/', requireAuth, async (req, res) => {
-  if (req.user.role === 'student' && !req.user.student_id) {
+async function loadTimetable(user) {
+  if (user.role === 'student' && !user.student_id) {
     throw new HttpError(403, 'This account has no student profile.');
   }
 
@@ -32,10 +32,14 @@ router.get('/', requireAuth, async (req, res) => {
      JOIN subjects sub ON sub.id = t.subject_id
      WHERE (? IS NULL OR (sub.course = ? AND sub.semester = ?))
      ORDER BY t.day_of_week, t.start_time`,
-    [req.user.student_id || null, req.user.course || '', req.user.semester || ''],
+    [user.student_id || null, user.course || '', user.semester || ''],
   );
 
-  res.json({ data: rows });
+  return rows;
+}
+
+router.get('/', requireAuth, async (req, res) => {
+  res.json({ data: await loadTimetable(req.user) });
 });
 
 router.post('/', requireAuth, requireRole('admin'), async (req, res) => {
@@ -54,3 +58,5 @@ router.post('/', requireAuth, requireRole('admin'), async (req, res) => {
 });
 
 module.exports = router;
+
+module.exports.loadTimetable = loadTimetable;

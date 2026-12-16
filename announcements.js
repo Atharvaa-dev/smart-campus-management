@@ -11,9 +11,9 @@ const announcementSchema = z.object({
   category: z.string().trim().min(2).max(48),
 });
 
-router.get('/', requireAuth, async (req, res) => {
-  const studentId = req.user.role === 'student' ? req.user.student_id : null;
-  if (req.user.role === 'student' && !studentId) {
+async function loadAnnouncements(user) {
+  const studentId = user.role === 'student' ? user.student_id : null;
+  if (user.role === 'student' && !studentId) {
     throw new HttpError(403, 'This account has no student profile.');
   }
 
@@ -28,7 +28,11 @@ router.get('/', requireAuth, async (req, res) => {
      ORDER BY a.published_at DESC`,
     [studentId],
   );
-  res.json({ data: rows.map((row) => ({ ...row, isRead: Boolean(row.isRead) })) });
+  return rows.map((row) => ({ ...row, isRead: Boolean(row.isRead) }));
+}
+
+router.get('/', requireAuth, async (req, res) => {
+  res.json({ data: await loadAnnouncements(req.user) });
 });
 
 router.post('/', requireAuth, requireRole('admin'), async (req, res) => {
@@ -75,3 +79,5 @@ router.delete('/:id/read', requireAuth, requireStudent, async (req, res) => {
 });
 
 module.exports = router;
+
+module.exports.loadAnnouncements = loadAnnouncements;

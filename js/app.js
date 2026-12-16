@@ -8,6 +8,7 @@
   let currentUser = null;
   let profile = null;
   let dashboardData = null;
+  let initialDashboard = null;
 
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
     '&': '&amp;',
@@ -319,14 +320,9 @@
   }
 
   async function loadStudentDashboard() {
-    const [announcements, attendance, assignments, events, timetable] = await Promise.all([
-      request('/announcements'),
-      request('/attendance'),
-      request('/assignments'),
-      request('/events'),
-      request('/timetable'),
-    ]);
-    renderDashboard({ announcements, attendance, assignments, events, timetable });
+    const overview = initialDashboard || (await request('/dashboard')).overview;
+    initialDashboard = null;
+    renderDashboard(overview);
   }
 
   async function loadStudentPage() {
@@ -678,7 +674,13 @@
 
   async function initialize() {
     try {
-      currentUser = await request('/auth/me');
+      if (page === 'dashboard') {
+        const result = await request('/dashboard');
+        currentUser = result.user;
+        initialDashboard = result.overview;
+      } else {
+        currentUser = await request('/auth/me');
+      }
       const isAdmin = currentUser.role === 'admin';
       if (page === 'admin' && !isAdmin) {
         window.location.replace('/index.html');

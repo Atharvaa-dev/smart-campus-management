@@ -15,7 +15,7 @@ const recordSchema = z.object({
   attended: z.boolean(),
 });
 
-router.get('/', requireAuth, requireStudent, async (req, res) => {
+async function loadAttendance(user) {
   // LEFT JOIN keeps active course subjects visible even when a student has no attendance yet.
   // Filtering by the linked student ID and profile course/semester keeps each dashboard isolated.
   const [subjects] = await pool.execute(
@@ -27,7 +27,7 @@ router.get('/', requireAuth, requireStudent, async (req, res) => {
      WHERE sub.course = ? AND sub.semester = ? AND sub.is_active = TRUE
      GROUP BY sub.id, sub.code, sub.name
      ORDER BY sub.name`,
-    [req.user.student_id, req.user.course, req.user.semester],
+    [user.student_id, user.course, user.semester],
   );
 
   const totals = subjects.reduce((result, subject) => ({
@@ -36,8 +36,7 @@ router.get('/', requireAuth, requireStudent, async (req, res) => {
   }), { attendedClasses: 0, totalClasses: 0 });
 
   // Count present records over all records; return zero safely when there are no classes.
-  res.json({
-    data: {
+  return {
       ...totals,
       attendancePercent: totals.totalClasses
         ? Math.round((totals.attendedClasses / totals.totalClasses) * 100)
@@ -54,8 +53,11 @@ router.get('/', requireAuth, requireStudent, async (req, res) => {
           attendancePercent: totalClasses ? Math.round((attendedClasses / totalClasses) * 100) : 0,
         };
       }),
-    },
-  });
+  };
+}
+
+router.get('/', requireAuth, requireStudent, async (req, res) => {
+  res.json({ data: await loadAttendance(req.user) });
 });
 
 router.post('/records', requireAuth, requireRole('admin'), async (req, res) => {
@@ -84,3 +86,5 @@ router.post('/records', requireAuth, requireRole('admin'), async (req, res) => {
 });
 
 module.exports = router;
+
+module.exports.loadAttendance = loadAttendance;
