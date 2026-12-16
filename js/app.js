@@ -2,7 +2,7 @@
   const root = document.querySelector('#app');
   if (!root) return;
 
-  const page = document.body.dataset.page || 'dashboard';
+  let page = document.body.dataset.page || 'dashboard';
   const config = window.SMART_CAMPUS_CONFIG || {};
   const apiBase = (config.apiBaseUrl || '/api').replace(/\/$/, '');
   let currentUser = null;
@@ -488,7 +488,7 @@
       error.className = 'app-message success';
       error.hidden = false;
       button.textContent = 'Signed in';
-      window.location.replace(user.role === 'admin' ? 'admin.html' : 'index.html');
+      await openSignedInPortal(user);
     } catch (failure) {
       const message = failure.name === 'TypeError'
         ? 'Unable to reach the campus server. Check your connection and try again.'
@@ -499,6 +499,30 @@
       button.disabled = false;
       button.textContent = 'Sign in';
       button.setAttribute('aria-busy', 'false');
+    }
+  }
+
+  async function openSignedInPortal(user) {
+    currentUser = user;
+    page = user.role === 'admin' ? 'admin' : 'dashboard';
+    const destination = page === 'admin' ? '/admin.html' : '/index.html';
+    try {
+      window.history.replaceState(null, '', destination);
+      document.body.dataset.page = page;
+      document.title = page === 'admin' ? 'Administration | Smart Campus' : 'Dashboard | Smart Campus';
+      if (page === 'dashboard' && !user.student) {
+        throw new Error('This account has no student profile. Contact your campus administrator.');
+      }
+      renderShell();
+      if (page === 'admin') await loadAdminDashboard();
+      else await loadStudentDashboard();
+    } catch (failure) {
+      if (/authentication required/i.test(failure.message)) {
+        window.location.replace('/login.html');
+        return;
+      }
+      const target = content() || root;
+      target.innerHTML = `<div class="page-heading"><h1>We could not load this page</h1><p>${escapeHtml(failure.message)}</p><a class="btn btn-secondary" href="${destination}">Try again</a></div>`;
     }
   }
 
