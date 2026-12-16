@@ -23,9 +23,234 @@
     {
       "src": "campus-login.svg",
       "use": "@vercel/static"
+    },
+    {
+      "src": "index.html",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "login.html",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "attendance.html",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "assignments.html",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "timetable.html",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "events.html",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "announcements.html",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "profile.html",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "settings.html",
+      "use": "@vercel/static"
     }
   ],
   "routes": [
+    {
+      "src": "^/(?:index\\.html)?$",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "headers": {
+        "Cache-Control": "public, max-age=0, s-maxage=86400",
+        "Content-Security-Policy": "default-src 'self';base-uri 'self';font-src 'self' https://fonts.gstatic.com data:;form-action 'self';frame-ancestors 'none';img-src 'self' data:;object-src 'none';script-src 'self';script-src-attr 'none';style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;upgrade-insecure-requests;connect-src 'self'",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "SAMEORIGIN",
+        "Referrer-Policy": "no-referrer",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Cross-Origin-Opener-Policy": "same-origin",
+        "Cross-Origin-Resource-Policy": "same-origin",
+        "X-DNS-Prefetch-Control": "off",
+        "X-Download-Options": "noopen",
+        "X-Permitted-Cross-Domain-Policies": "none"
+      },
+      "dest": "/index.html"
+    },
+    {
+      "src": "^/login\\.html$",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "headers": {
+        "Cache-Control": "public, max-age=0, s-maxage=86400",
+        "Content-Security-Policy": "default-src 'self';base-uri 'self';font-src 'self' https://fonts.gstatic.com data:;form-action 'self';frame-ancestors 'none';img-src 'self' data:;object-src 'none';script-src 'self';script-src-attr 'none';style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;upgrade-insecure-requests;connect-src 'self'",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "SAMEORIGIN",
+        "Referrer-Policy": "no-referrer",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Cross-Origin-Opener-Policy": "same-origin",
+        "Cross-Origin-Resource-Policy": "same-origin",
+        "X-DNS-Prefetch-Control": "off",
+        "X-Download-Options": "noopen",
+        "X-Permitted-Cross-Domain-Policies": "none"
+      },
+      "dest": "/login.html"
+    },
+    {
+      "src": "^/attendance\\.html$",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "headers": {
+        "Cache-Control": "public, max-age=0, s-maxage=86400",
+        "Content-Security-Policy": "default-src 'self';base-uri 'self';font-src 'self' https://fonts.gstatic.com data:;form-action 'self';frame-ancestors 'none';img-src 'self' data:;object-src 'none';script-src 'self';script-src-attr 'none';style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;upgrade-insecure-requests;connect-src 'self'",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "SAMEORIGIN",
+        "Referrer-Policy": "no-referrer",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Cross-Origin-Opener-Policy": "same-origin",
+        "Cross-Origin-Resource-Policy": "same-origin",
+        "X-DNS-Prefetch-Control": "off",
+        "X-Download-Options": "noopen",
+        "X-Permitted-Cross-Domain-Policies": "none"
+      },
+      "dest": "/attendance.html"
+    },
+    {
+      "src": "^/assignments\\.html$",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "headers": {
+        "Cache-Control": "public, max-age=0, s-maxage=86400",
+        "Content-Security-Policy": "default-src 'self';base-uri 'self';font-src 'self' https://fonts.gstatic.com data:;form-action 'self';frame-ancestors 'none';img-src 'self' data:;object-src 'none';script-src 'self';script-src-attr 'none';style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;upgrade-insecure-requests;connect-src 'self'",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "SAMEORIGIN",
+        "Referrer-Policy": "no-referrer",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Cross-Origin-Opener-Policy": "same-origin",
+        "Cross-Origin-Resource-Policy": "same-origin",
+        "X-DNS-Prefetch-Control": "off",
+        "X-Download-Options": "noopen",
+        "X-Permitted-Cross-Domain-Policies": "none"
+      },
+      "dest": "/assignments.html"
+    },
+    {
+      "src": "^/timetable\\.html$",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "headers": {
+        "Cache-Control": "public, max-age=0, s-maxage=86400",
+        "Content-Security-Policy": "default-src 'self';base-uri 'self';font-src 'self' https://fonts.gstatic.com data:;form-action 'self';frame-ancestors 'none';img-src 'self' data:;object-src 'none';script-src 'self';script-src-attr 'none';style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;upgrade-insecure-requests;connect-src 'self'",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "SAMEORIGIN",
+        "Referrer-Policy": "no-referrer",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Cross-Origin-Opener-Policy": "same-origin",
+        "Cross-Origin-Resource-Policy": "same-origin",
+        "X-DNS-Prefetch-Control": "off",
+        "X-Download-Options": "noopen",
+        "X-Permitted-Cross-Domain-Policies": "none"
+      },
+      "dest": "/timetable.html"
+    },
+    {
+      "src": "^/events\\.html$",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "headers": {
+        "Cache-Control": "public, max-age=0, s-maxage=86400",
+        "Content-Security-Policy": "default-src 'self';base-uri 'self';font-src 'self' https://fonts.gstatic.com data:;form-action 'self';frame-ancestors 'none';img-src 'self' data:;object-src 'none';script-src 'self';script-src-attr 'none';style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;upgrade-insecure-requests;connect-src 'self'",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "SAMEORIGIN",
+        "Referrer-Policy": "no-referrer",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Cross-Origin-Opener-Policy": "same-origin",
+        "Cross-Origin-Resource-Policy": "same-origin",
+        "X-DNS-Prefetch-Control": "off",
+        "X-Download-Options": "noopen",
+        "X-Permitted-Cross-Domain-Policies": "none"
+      },
+      "dest": "/events.html"
+    },
+    {
+      "src": "^/announcements\\.html$",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "headers": {
+        "Cache-Control": "public, max-age=0, s-maxage=86400",
+        "Content-Security-Policy": "default-src 'self';base-uri 'self';font-src 'self' https://fonts.gstatic.com data:;form-action 'self';frame-ancestors 'none';img-src 'self' data:;object-src 'none';script-src 'self';script-src-attr 'none';style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;upgrade-insecure-requests;connect-src 'self'",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "SAMEORIGIN",
+        "Referrer-Policy": "no-referrer",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Cross-Origin-Opener-Policy": "same-origin",
+        "Cross-Origin-Resource-Policy": "same-origin",
+        "X-DNS-Prefetch-Control": "off",
+        "X-Download-Options": "noopen",
+        "X-Permitted-Cross-Domain-Policies": "none"
+      },
+      "dest": "/announcements.html"
+    },
+    {
+      "src": "^/profile\\.html$",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "headers": {
+        "Cache-Control": "public, max-age=0, s-maxage=86400",
+        "Content-Security-Policy": "default-src 'self';base-uri 'self';font-src 'self' https://fonts.gstatic.com data:;form-action 'self';frame-ancestors 'none';img-src 'self' data:;object-src 'none';script-src 'self';script-src-attr 'none';style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;upgrade-insecure-requests;connect-src 'self'",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "SAMEORIGIN",
+        "Referrer-Policy": "no-referrer",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Cross-Origin-Opener-Policy": "same-origin",
+        "Cross-Origin-Resource-Policy": "same-origin",
+        "X-DNS-Prefetch-Control": "off",
+        "X-Download-Options": "noopen",
+        "X-Permitted-Cross-Domain-Policies": "none"
+      },
+      "dest": "/profile.html"
+    },
+    {
+      "src": "^/settings\\.html$",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "headers": {
+        "Cache-Control": "public, max-age=0, s-maxage=86400",
+        "Content-Security-Policy": "default-src 'self';base-uri 'self';font-src 'self' https://fonts.gstatic.com data:;form-action 'self';frame-ancestors 'none';img-src 'self' data:;object-src 'none';script-src 'self';script-src-attr 'none';style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;upgrade-insecure-requests;connect-src 'self'",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "SAMEORIGIN",
+        "Referrer-Policy": "no-referrer",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Cross-Origin-Opener-Policy": "same-origin",
+        "Cross-Origin-Resource-Policy": "same-origin",
+        "X-DNS-Prefetch-Control": "off",
+        "X-Download-Options": "noopen",
+        "X-Permitted-Cross-Domain-Policies": "none"
+      },
+      "dest": "/settings.html"
+    },
     {
       "src": "^(?:/css/style\\.css|/style\\.css)$",
       "methods": [

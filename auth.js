@@ -96,7 +96,8 @@ router.post('/login', async (req, res) => {
   const started = performance.now();
   const { identity, password } = validate(loginSchema, req.body);
   const [users] = await pool.execute(
-    `SELECT u.id, u.email, u.password_hash, u.role, u.is_active
+    `SELECT u.id, u.email, u.password_hash, u.role, u.is_active,
+            s.id AS student_id, s.student_number, s.full_name, s.course, s.semester, s.phone
      FROM users u
      LEFT JOIN students s ON s.user_id = u.id
      WHERE u.email = ? OR s.student_number = ?
@@ -127,7 +128,7 @@ router.post('/login', async (req, res) => {
   // Timing contains no identity, password, session token or database URL.
   res.set('Server-Timing', `lookup;dur=${timings.lookupMs}, password;dur=${timings.passwordMs}, session;dur=${timings.sessionMs}, total;dur=${timings.totalMs}`);
   console.info('login_timing', timings);
-  res.json({ data: { id: user.id, email: user.email, role: user.role } });
+  res.json({ data: publicUser(user) });
 });
 
 router.post('/logout', async (req, res) => {
