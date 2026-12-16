@@ -19,10 +19,10 @@ const createSchema = z.object({
   dueAt: z.string().datetime({ local: true }),
 });
 
-router.get('/', requireAuth, async (req, res) => {
+async function loadAssignments(user) {
   // Students receive assignments for their exact course and semester; admins can inspect all.
-  const studentId = req.user.role === 'student' ? req.user.student_id : null;
-  if (req.user.role === 'student' && !studentId) {
+  const studentId = user.role === 'student' ? user.student_id : null;
+  if (user.role === 'student' && !studentId) {
     throw new HttpError(403, 'This account has no student profile.');
   }
 
@@ -38,13 +38,17 @@ router.get('/', requireAuth, async (req, res) => {
        ON submission.assignment_id = a.id AND submission.student_id = ?
      WHERE (? IS NULL OR (sub.course = ? AND sub.semester = ?))
      ORDER BY a.due_at ASC`,
-    [studentId, studentId, req.user.course || '', req.user.semester || ''],
+    [studentId, studentId, user.course || '', user.semester || ''],
   );
 
-  res.json({ data: rows.map((row) => ({
+  return rows.map((row) => ({
     ...row,
     status: row.status === 'in_progress' ? 'In progress' : row.status[0].toUpperCase() + row.status.slice(1),
-  })) });
+  }));
+}
+
+router.get('/', requireAuth, async (req, res) => {
+  res.json({ data: await loadAssignments(req.user) });
 });
 
 router.post('/:id/submit', requireAuth, requireStudent, async (req, res) => {
@@ -126,3 +130,5 @@ router.put('/:id/status', requireAuth, requireRole('admin'), async (req, res) =>
 });
 
 module.exports = router;
+
+module.exports.loadAssignments = loadAssignments;
