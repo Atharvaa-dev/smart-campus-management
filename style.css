@@ -2605,3 +2605,19 @@ body { font-size: 15px; }
     :root[data-theme="light"] .login-brand-panel::before,
     :root[data-theme="light"] .dashboard-hero::before { animation: none !important; }
 }
+
+
+/* Keep event-card text crisp on hover in dark mode. */
+:root[data-theme="dark"] .event-card,
+:root[data-theme="dark"] .event-card.card {
+    backface-visibility: visible;
+    filter: none;
+    transition: border-color .2s ease, box-shadow .2s ease, background-color .2s ease;
+}
+:root[data-theme="dark"] .event-card:hover,
+:root[data-theme="dark"] .event-card.card:hover {
+    transform: none;
+    filter: none;
+    border-color: #806348;
+    box-shadow: 0 0 0 1px rgba(231,184,144,.22), 0 10px 26px rgba(0,0,0,.24);
+}
