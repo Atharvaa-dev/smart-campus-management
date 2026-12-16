@@ -12,7 +12,12 @@ const loginSchema = z.object({
   identity: z.string().trim().min(1).max(254),
   password: z.string().min(1).max(200),
 });
-const dummyPasswordHash = bcrypt.hashSync('smart-campus-invalid-user', config.BCRYPT_ROUNDS);
+let dummyPasswordHash;
+
+function getDummyPasswordHash() {
+  // Avoid blocking every cold start with a synchronous bcrypt hash.
+  return dummyPasswordHash ||= bcrypt.hash('smart-campus-invalid-user', config.BCRYPT_ROUNDS);
+}
 
 function clearSessionCookie(res, secure = false) {
   res.clearCookie('smart-campus.sid', {
@@ -99,7 +104,7 @@ router.post('/login', async (req, res) => {
   );
   const user = users[0];
 
-  const passwordMatches = await bcrypt.compare(password, user?.password_hash || dummyPasswordHash);
+  const passwordMatches = await bcrypt.compare(password, user?.password_hash || await getDummyPasswordHash());
   if (!user || !passwordMatches) {
     throw new HttpError(401, 'The student ID/email or password is incorrect.');
   }
@@ -127,9 +132,13 @@ router.post('/logout', async (req, res) => {
   res.json({ data: { success: true } });
 });
 
+function publicUser(user) {
+  const { id, email, role, student_id: studentId, student_number: studentNumber, full_name: name, course, semester, phone } = user;
+  return { id, email, role, student: studentId ? { id: studentId, studentNumber, name, course, semester, phone } : null };
+}
+
 router.get('/me', requireAuth, (req, res) => {
-  const { id, email, role, student_id: studentId, student_number: studentNumber, full_name: name, course, semester, phone } = req.user;
-  res.json({ data: { id, email, role, student: studentId ? { id: studentId, studentNumber, name, course, semester, phone } : null } });
+  res.json({ data: publicUser(req.user) });
 });
 
 module.exports = router;
@@ -139,3 +148,5 @@ module.exports.createSession = createSession;
 module.exports.requireAuth = requireAuth;
 module.exports.requireRole = requireRole;
 module.exports.requireStudent = requireStudent;
+
+module.exports.publicUser = publicUser;
