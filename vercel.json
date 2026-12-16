@@ -59,6 +59,10 @@
     {
       "src": "settings.html",
       "use": "@vercel/static"
+    },
+    {
+      "src": "js/flow-field.js",
+      "use": "@vercel/static"
     }
   ],
   "routes": [
@@ -298,6 +302,18 @@
         "X-Content-Type-Options": "nosniff"
       },
       "dest": "/campus-login.svg"
+    },
+    {
+      "src": "^/js/flow-field\\.js$",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "headers": {
+        "Cache-Control": "public, max-age=0, s-maxage=86400",
+        "X-Content-Type-Options": "nosniff"
+      },
+      "dest": "/js/flow-field.js"
     },
     {
       "src": "/api/(.*)",

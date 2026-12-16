@@ -2,6 +2,12 @@
   const root = document.querySelector('#app');
   if (!root) return;
 
+  try {
+    document.documentElement.dataset.theme = localStorage.getItem('smart-campus.theme') || 'light';
+  } catch {
+    document.documentElement.dataset.theme = 'light';
+  }
+
   let page = document.body.dataset.page || 'dashboard';
   const config = window.SMART_CAMPUS_CONFIG || {};
   const apiBase = (config.apiBaseUrl || '/api').replace(/\/$/, '');
@@ -64,6 +70,7 @@
     root.innerHTML = `
       <main class="login-screen">
         <section class="login-brand-panel">
+          <canvas class="flow-field-canvas login-flow-field" aria-hidden="true"></canvas>
           <a class="brand" href="/login.html"><span class="brand-mark" aria-hidden="true">SC</span><span>Smart Campus</span></a>
           <div>
             <span class="eyebrow">SMART CAMPUS PORTAL</span>
@@ -71,9 +78,16 @@
             <p>Keep up with classes, attendance, assignments, events, and important campus updates in one place.</p>
             <div class="login-art" aria-hidden="true"><img src="/assets/images/campus-login.svg" alt=""></div>
           </div>
+          <div class="flow-controls" role="group" aria-label="Background motion scale">
+            <span>Flow</span>
+            <button type="button" data-action="flow-scale" data-scale="fine" aria-pressed="false">Fine</button>
+            <button type="button" data-action="flow-scale" data-scale="classic" aria-pressed="true">Classic</button>
+            <button type="button" data-action="flow-scale" data-scale="broad" aria-pressed="false">Broad</button>
+          </div>
           <p class="login-footnote">A secure portal for students and campus administrators.</p>
         </section>
         <section class="login-panel">
+          <button class="theme-toggle login-theme-toggle" type="button" data-action="theme-toggle" aria-label="Switch to dark theme" aria-pressed="false"><span aria-hidden="true">☾</span><span class="theme-toggle-label">Dark theme</span></button>
           <form id="login-form" class="login-form" novalidate>
             <h2>Welcome back</h2>
             <p>Sign in with your student ID or campus email.</p>
@@ -91,6 +105,8 @@
           </form>
         </section>
       </main>`;
+    window.SmartCampusFlowField?.mount(document.querySelector('.login-flow-field'), { particleCount: 1800, noiseScale: 0.0025, mouseRadius: 150, mouseForce: 2.5 });
+    updateThemeButtons();
   }
 
   const navItems = [
@@ -140,12 +156,14 @@
         <main class="main">
           <header class="topbar">
             <div class="topbar-left"><button class="icon-button mobile-menu" type="button" aria-label="Toggle navigation" data-action="menu">☰</button><div><div class="eyebrow">${isAdmin ? 'Campus administration' : 'Student portal'}</div><p class="page-title">${escapeHtml(pageTitle(page, isAdmin))}</p></div></div>
+            <button class="theme-toggle" type="button" data-action="theme-toggle" aria-label="Switch to dark theme" aria-pressed="false"><span aria-hidden="true">☾</span><span class="theme-toggle-label">Dark theme</span></button>
             <div class="student-menu"><span class="avatar">${escapeHtml(initials(displayName))}</span><div><b>${escapeHtml(displayName)}</b><span>${isAdmin ? 'Administrator' : escapeHtml(currentUser.student?.studentNumber || currentUser.email)}</span></div></div>
           </header>
           <div id="app-message" class="app-message" role="status" hidden></div>
           <section id="page-content" class="content" aria-live="polite"><p class="loading-state">Loading your campus information…</p></section>
         </main>
       </div>`;
+    updateThemeButtons();
   }
 
   function pageTitle(key, isAdmin) {
@@ -285,6 +303,7 @@
     const target = content();
     target.innerHTML = `
       <section class="dashboard-hero">
+        <canvas class="flow-field-canvas dashboard-flow-field" aria-hidden="true"></canvas>
         <div class="dashboard-hero-copy">
           <span class="hero-kicker">YOUR CAMPUS, IN RHYTHM</span>
           <h1>Welcome back,<br>${escapeHtml(currentUser.student?.name || 'student')}</h1>
@@ -312,6 +331,7 @@
         <article class="card"><div class="card-head"><div><span class="section-kicker">ON CAMPUS</span><h2>Campus events</h2><p>Upcoming activities</p></div><a class="link-button" href="/events.html">Explore events <span aria-hidden="true">↗</span></a></div><div id="event-cards" class="card-body compact-list">${eventMarkup(data.events)}</div></article>
         <article class="card"><div class="card-head"><div><span class="section-kicker">CAMPUS NOTES</span><h2>Announcements</h2><p>Important updates</p></div><a class="link-button" href="/announcements.html">All notices <span aria-hidden="true">↗</span></a></div><div id="notice-list" class="card-body compact-list">${announcementMarkup(data.announcements)}</div></article>
       </div>`;
+    window.SmartCampusFlowField?.mount(document.querySelector('.dashboard-flow-field'), { particleCount: 1300, noiseScale: 0.0014, mouseRadius: 120, mouseForce: 1.4 });
     renderAttendance(data.attendance);
     renderTimetable(data.timetable);
     renderAssignments(data.assignments);
@@ -598,6 +618,18 @@
     const button = event.target.closest('[data-action]');
     if (!button) return;
     const action = button.dataset.action;
+    if (action === 'theme-toggle') {
+      setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+      return;
+    }
+    if (action === 'flow-scale') {
+      const scale = button.dataset.scale;
+      document.querySelectorAll('[data-action="flow-scale"]').forEach((control) => {
+        control.setAttribute('aria-pressed', String(control === button));
+      });
+      window.SmartCampusFlowField?.setScale(scale);
+      return;
+    }
     if (action === 'assignment-status-save') {
       const row = button.closest('[data-submission-row]');
       const status = row?.querySelector('select')?.value;
@@ -684,6 +716,28 @@
     } catch (failure) {
       showMessage(failure.message);
     }
+  }
+
+  function updateThemeButtons() {
+    const isDark = document.documentElement.dataset.theme === 'dark';
+    document.querySelectorAll('[data-action="theme-toggle"]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(isDark));
+      button.setAttribute('aria-label', `Switch to ${isDark ? 'light' : 'dark'} theme`);
+      const icon = button.querySelector('[aria-hidden="true"]');
+      const label = button.querySelector('.theme-toggle-label');
+      if (icon) icon.textContent = isDark ? '☀' : '☾';
+      if (label) label.textContent = isDark ? 'Light theme' : 'Dark theme';
+    });
+  }
+
+  function setTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem('smart-campus.theme', theme);
+    } catch {
+      // The theme remains active for this page when storage is unavailable.
+    }
+    updateThemeButtons();
   }
 
   document.addEventListener('submit', handleSubmit);
