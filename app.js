@@ -106,6 +106,7 @@ app.use('/api', (req, res, next) => {
 });
 
 // Each router owns a feature area; the router applies its own authentication and role rules.
+app.use('/api/dashboard', require('./dashboard'));
 app.use('/api/profile', require('./profile'));
 app.use('/api/attendance', require('./attendance'));
 app.use('/api/assignments', require('./assignments'));
