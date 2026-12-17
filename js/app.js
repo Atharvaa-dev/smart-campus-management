@@ -3,7 +3,7 @@
   if (!root) return;
 
   try {
-    document.documentElement.dataset.theme = localStorage.getItem('smart-campus.theme') || 'light';
+    document.documentElement.dataset.theme = localStorage.getItem('smart-campus.theme') === 'dark' ? 'dark' : 'light';
   } catch {
     document.documentElement.dataset.theme = 'light';
   }
@@ -66,17 +66,34 @@
     target.hidden = false;
   }
 
+  function brand(href) {
+    return `<a class="brand" href="${href}"><span class="brand-mark">${navIcon('cap')}</span>Smart Campus</a>`;
+  }
+
+  function themeButton() {
+    return '<button class="theme-toggle" type="button" data-action="theme-toggle" aria-label="Switch theme"></button>';
+  }
+
+  const credit = '<footer class="credit"><a href="https://animatedwebs.com/templates/threeui-flow-field?ref=credit">Motion by AnimatedWebs</a></footer>';
+
   function renderLogin() {
     root.innerHTML = `
       <main class="login-screen">
         <section class="login-brand-panel">
           <canvas class="flow-field-canvas login-flow-field" aria-hidden="true"></canvas>
-          <a class="brand" href="/login.html"><span class="brand-mark" aria-hidden="true">SC</span><span>Smart Campus</span></a>
-          <div>
-            <span class="eyebrow">SMART CAMPUS PORTAL</span>
-            <h1>Your campus, connected.</h1>
-            <p>Keep up with classes, attendance, assignments, events, and important campus updates in one place.</p>
-            <div class="login-art" aria-hidden="true"><img src="/assets/images/campus-login.svg" alt=""></div>
+          ${brand('/login.html')}
+          <div class="login-copy">
+            <h1>Your campus,<br><em>connected.</em></h1>
+            <p>From your next class to your next deadline, keep everything in one place.</p>
+          </div>
+          <div class="login-art" aria-hidden="true">
+            <span class="sun"></span>
+            <svg viewBox="0 0 900 380" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M-20 83Q92 17 186 73C263 123 299 33 244 51S261 152 358 40" stroke-width="2" stroke-dasharray="6 8"/>
+              <path d="M325 31L382 10 358 63l-8-20Z" fill="#fffcf1" stroke="#2a2331" stroke-width="2.3"/>
+              <path d="M350 43l32-33-40 28-2 12 10-7" fill="#a98ae5" stroke="#2a2331" stroke-width="2"/>
+              <path stroke-width="3" d="M588 81q9-3 15 6 3-10 13-11m-49 19q7-1 12 5 4-9 10-9m43-41q8-1 12 6 5-10 12-10"/>
+            </svg>
           </div>
           <div class="flow-controls" role="group" aria-label="Background motion scale">
             <span>Flow</span>
@@ -84,25 +101,33 @@
             <button type="button" data-action="flow-scale" data-scale="classic" aria-pressed="true">Classic</button>
             <button type="button" data-action="flow-scale" data-scale="broad" aria-pressed="false">Broad</button>
           </div>
-          <p class="login-footnote">A secure portal for students and campus administrators.</p>
         </section>
-        <section class="login-panel">
-          <button class="theme-toggle login-theme-toggle" type="button" data-action="theme-toggle" aria-label="Switch to dark theme" aria-pressed="false"><span aria-hidden="true">☾</span><span class="theme-toggle-label">Dark theme</span></button>
+        <section class="login-panel" aria-labelledby="sign-in-heading">
+          ${themeButton()}
           <form id="login-form" class="login-form" novalidate>
-            <h2>Welcome back</h2>
-            <p>Sign in with your student ID or campus email.</p>
-            <div id="login-error" class="app-message error" role="alert" aria-live="polite" hidden></div>
+            <h2 id="sign-in-heading">Welcome back</h2>
+            <p>Sign in to your campus account.</p>
+            <div id="login-error" class="app-message error" role="alert" hidden></div>
             <div class="field">
               <label for="login-id">Student ID or email</label>
-              <input class="input" id="login-id" name="identity" autocomplete="username" required>
+              <div class="input-group">${navIcon('profile')}
+                <input class="input" id="login-id" name="identity" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Enter your ID or email" required>
+              </div>
             </div>
             <div class="field">
               <label for="login-password">Password</label>
-              <input class="input" id="login-password" name="password" type="password" autocomplete="current-password" required>
+              <div class="input-group">${navIcon('lock')}
+                <input class="input" id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+                <button type="button" data-action="password" aria-label="Show password" aria-controls="login-password">${navIcon('eye')}</button>
+              </div>
             </div>
             <button class="btn btn-primary" type="submit">Sign in</button>
-            <p class="login-help">If you need access, contact your campus administrator.</p>
+            <details class="login-help">
+              <summary>Need help signing in?</summary>
+              <p>Use your student ID or campus email. If you need an account or a password reset, contact your campus administrator.</p>
+            </details>
           </form>
+          ${credit}
         </section>
       </main>`;
     window.SmartCampusFlowField?.mount(document.querySelector('.login-flow-field'), { particleCount: 1800, noiseScale: 0.0025, mouseRadius: 150, mouseForce: 2.5 });
@@ -122,6 +147,14 @@
 
   function navIcon(key) {
     const icons = {
+      cap: '<path d="m1 9 11-5 11 5-11 5zM5 11v6q7 5 14 0v-6M22 10v7" stroke-width="2"/>',
+      lock: '<rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 4v3"/>',
+      eye: '<path d="M2 12q10-16 20 0-10 16-20 0Z"/><circle cx="12" cy="12" r="3"/>',
+      hidden: '<path d="m3 3 18 18M5 6q-2 2-3 6 7 11 15 6M9 4q8-2 13 8l-2 3M10 10a3 3 0 0 0 4 4"/>',
+      moon: '<path d="M21 14A9.2 9.2 0 0 1 10 3a9.2 9.2 0 1 0 11 11Z"/>',
+      menu: '<path d="M3 6h18M3 12h18M3 18h18"/>',
+      close: '<path d="M5 5l14 14M5 19 19 5"/>',
+      refresh: '<path d="M4 10a8 8 0 0 1 14-4l2 3m0-6v6h-6M20 14a8 8 0 0 1-14 4l-2-3m0 6v-6h6"/>',
       dashboard: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>',
       attendance: '<path d="M4 19V5M4 19h17"/><path d="M8 15v-4m4 4V7m4 8v-6m4 6V4"/>',
       assignments: '<path d="M7 4h10M7 8h10M7 12h7M6 3h12a2 2 0 0 1 2 2v14H4V5a2 2 0 0 1 2-2z"/>',
@@ -137,47 +170,40 @@
   }
 
   function renderShell() {
+    window.SmartCampusFlowField?.unmount();
     const isAdmin = currentUser.role === 'admin';
     const links = isAdmin ? [['admin', 'Admin dashboard', '/admin.html']] : navItems;
     const displayName = currentUser.student?.name || currentUser.email;
     root.innerHTML = `
       <div class="app-shell">
-        <aside class="sidebar">
-          <a class="brand" href="${isAdmin ? '/admin.html' : '/index.html'}"><span class="brand-mark" aria-hidden="true">SC</span><span>Smart Campus</span></a>
+        <button class="menu-shade" type="button" tabindex="-1" data-action="menu" aria-label="Close menu"></button>
+        <aside class="sidebar" id="sidebar">
+          <div class="sidebar-head">${brand(isAdmin ? '/admin.html' : '/index.html')}
+            <button type="button" class="icon-button mobile-menu" data-action="menu" aria-label="Close navigation">${navIcon('close')}</button>
+          </div>
           <p class="nav-label">${isAdmin ? 'Administration' : 'Student portal'}</p>
           <nav class="nav-list" aria-label="Main navigation">
             ${links.map(([key, label, href]) => `<a class="nav-link${page === key ? ' active' : ''}" href="${href}"${page === key ? ' aria-current="page"' : ''}>${navIcon(key)}<span>${escapeHtml(label)}</span></a>`).join('')}
           </nav>
           <div class="nav-bottom">
             <button class="nav-link logout-button" type="button" data-action="logout">${navIcon('logout')}<span>Sign out</span></button>
-            ${isAdmin ? '<div class="sidebar-promo admin-promo"><span class="promo-mark" aria-hidden="true">✦</span><b>Campus in focus</b><span>Review activity and keep campus information current.</span><a href="/admin.html">Open overview <span aria-hidden="true">↗</span></a></div>' : '<div class="sidebar-promo"><span class="promo-mark" aria-hidden="true">✦</span><b>Make this week count</b><span>Check your timetable and stay on track.</span><a href="/timetable.html">View timetable <span aria-hidden="true">↗</span></a></div>'}
+            ${isAdmin ? '' : `<a class="sidebar-promo" href="/timetable.html">${navIcon('timetable')}<span>Weekly timetable</span><span aria-hidden="true">↗</span></a>`}
           </div>
         </aside>
         <main class="main">
           <header class="topbar">
-            <div class="topbar-left"><button class="icon-button mobile-menu" type="button" aria-label="Toggle navigation" data-action="menu">☰</button><div><div class="eyebrow">${isAdmin ? 'Campus administration' : 'Student portal'}</div><p class="page-title">${escapeHtml(pageTitle(page, isAdmin))}</p></div></div>
-            <button class="theme-toggle" type="button" data-action="theme-toggle" aria-label="Switch to dark theme" aria-pressed="false"><span aria-hidden="true">☾</span><span class="theme-toggle-label">Dark theme</span></button>
+            <div class="topbar-left"><button class="icon-button mobile-menu" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar" data-action="menu">${navIcon('menu')}</button><p class="page-title">${escapeHtml(page === 'admin' ? 'Admin portal' : page === 'dashboard' ? 'Student dashboard' : 'Student portal')}</p></div>
+            ${themeButton()}
             <div class="student-menu"><span class="avatar">${escapeHtml(initials(displayName))}</span><div><b>${escapeHtml(displayName)}</b><span>${isAdmin ? 'Administrator' : escapeHtml(currentUser.student?.studentNumber || currentUser.email)}</span></div></div>
           </header>
           <div id="app-message" class="app-message" role="status" hidden></div>
           <section id="page-content" class="content" aria-live="polite"><p class="loading-state">Loading your campus information…</p></section>
+          ${credit}
         </main>
       </div>`;
     updateThemeButtons();
-  }
-
-  function pageTitle(key, isAdmin) {
-    if (isAdmin) return key === 'admin' ? 'Administration overview' : 'Dashboard';
-    return ({
-      dashboard: 'Student dashboard',
-      attendance: 'Attendance',
-      assignments: 'Assignments',
-      timetable: 'Timetable',
-      events: 'Campus events',
-      announcements: 'Announcements',
-      profile: 'My profile',
-      settings: 'Settings',
-    })[key] || 'Student dashboard';
+    applySetting('compact', preference('compact'));
+    applySetting('welcome', preference('welcome'));
   }
 
   function content() {
@@ -294,26 +320,36 @@
     return markup;
   }
 
+  // Decorative line art sits below the tile text, including when titles wrap.
+  function featureArt(key) {
+    const art = {
+      progress: '<g transform="rotate(-20 67 62)"><circle cx="67" cy="62" r="49"/><ellipse cx="67" cy="62" rx="24" ry="49"/><path d="M18 62h98M26 36q41 13 82 0M26 88q41-13 82 0M67 13v98"/></g>',
+      work: '<g transform="rotate(16 61 45)"><rect x="29" y="16" width="65" height="86" rx="5"/><path d="M39 16v86M49 35h33M49 45h24M25 26h9m-9 12h9m-9 12h9m-9 12h9"/></g><path d="M66 65 106 9l11 8-40 56-17 10zM66 65l11 8m23-56 11 8"/>',
+      campus: '<path d="M6 81V55l30-12M75 83V54l39-12v43M37 85V32h38v53m-42-53h46L56 15Z M56 15V1l16 4-16 4M32 59h48m-36 9v11m12-11v11m12-11v11M15 61v9m12-9v9m59-13v11m11-11v11"/><circle cx="56" cy="46" r="10"/><path d="M56 40v6l5 2"/>',
+    };
+    return `<svg class="feature-art" aria-hidden="true" viewBox="0 0 120 80" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${art[key]}</svg>`;
+  }
+
   function renderDashboard(data) {
     dashboardData = data;
     const attendance = Number(data.attendance.attendancePercent) || 0;
     const unread = data.announcements.filter((notice) => !notice.isRead).length;
-    const nextAssignment = data.assignments.find((item) => Date.parse(item.dueAt) >= Date.now());
+    const nextAssignment = data.assignments.find((item) => item.status !== 'Submitted' && Date.parse(item.dueAt) >= Date.now());
     const nextEvent = data.events[0];
     const target = content();
     target.innerHTML = `
       <section class="dashboard-hero">
         <canvas class="flow-field-canvas dashboard-flow-field" aria-hidden="true"></canvas>
         <div class="dashboard-hero-copy">
-          <span class="hero-kicker">YOUR CAMPUS, IN RHYTHM</span>
-          <h1>Welcome back,<br>${escapeHtml(currentUser.student?.name || 'student')}</h1>
+          <span class="hero-kicker">${navIcon('timetable')}${formatDate(new Date(), { weekday: 'long', month: 'long', day: 'numeric' })}</span>
+          <h1><span>Welcome back, <br></span>${escapeHtml(currentUser.student?.name || 'Student')}</h1>
           <p>${escapeHtml(currentUser.student?.course || '')} · ${escapeHtml(currentUser.student?.semester || '')}</p>
-          <div class="hero-actions"><span>${formatDate(new Date(), { weekday: 'long', month: 'long', day: 'numeric' })}</span><button class="btn hero-button" type="button" data-action="dashboard-refresh">Refresh overview <span aria-hidden="true">↗</span></button></div>
+          <button class="btn hero-button" type="button" data-action="dashboard-refresh">${navIcon('refresh')}Refresh overview</button>
         </div>
         <div class="hero-feature-grid">
-          <a class="hero-feature feature-yellow" href="/attendance.html"><span class="hero-feature-index">01 / PROGRESS</span><strong>${attendance}%</strong><span>Attendance</span><small>${Number(data.attendance.attendedClasses) || 0} of ${Number(data.attendance.totalClasses) || 0} classes</small><i aria-hidden="true">↗</i></a>
-          <a class="hero-feature feature-purple" href="/assignments.html"><span class="hero-feature-index">02 / NEXT UP</span><strong>${escapeHtml(nextAssignment?.title || 'All caught up')}</strong><span>${nextAssignment ? `Due ${formatDate(nextAssignment.dueAt)}` : 'No upcoming deadlines'}</span><i aria-hidden="true">↗</i></a>
-          <a class="hero-feature feature-paper" href="/events.html"><span class="hero-feature-index">03 / CAMPUS</span><strong>${escapeHtml(nextEvent?.title || 'Campus events')}</strong><span>${nextEvent ? formatDate(nextEvent.startsAt) : 'Discover what is happening'}</span><i aria-hidden="true">↗</i></a>
+          <a class="hero-feature feature-yellow" href="/attendance.html"><span class="hero-feature-index">01 / PROGRESS</span><strong>${attendance}%</strong><span>Attendance</span><small>${Number(data.attendance.attendedClasses) || 0} of ${Number(data.attendance.totalClasses) || 0} classes</small><i aria-hidden="true">↗</i>${featureArt('progress')}</a>
+          <a class="hero-feature feature-purple" href="/assignments.html"><span class="hero-feature-index">02 / NEXT UP</span><strong>${escapeHtml(nextAssignment?.title || 'All caught up')}</strong><span>${nextAssignment ? `Due ${formatDate(nextAssignment.dueAt)}` : 'No upcoming deadlines'}</span><i aria-hidden="true">↗</i>${featureArt('work')}</a>
+          <a class="hero-feature feature-paper" href="/events.html"><span class="hero-feature-index">03 / CAMPUS</span><strong>${escapeHtml(nextEvent?.title || 'Campus events')}</strong><span>${nextEvent ? formatDate(nextEvent.startsAt) : 'Discover what is happening'}</span><i aria-hidden="true">↗</i>${featureArt('campus')}</a>
         </div>
       </section>
       <div class="stats-grid">
@@ -332,11 +368,6 @@
         <article class="card"><div class="card-head"><div><span class="section-kicker">CAMPUS NOTES</span><h2>Announcements</h2><p>Important updates</p></div><a class="link-button" href="/announcements.html">All notices <span aria-hidden="true">↗</span></a></div><div id="notice-list" class="card-body compact-list">${announcementMarkup(data.announcements)}</div></article>
       </div>`;
     window.SmartCampusFlowField?.mount(document.querySelector('.dashboard-flow-field'), { particleCount: 1300, noiseScale: 0.0014, mouseRadius: 120, mouseForce: 1.4 });
-    renderAttendance(data.attendance);
-    renderTimetable(data.timetable);
-    renderAssignments(data.assignments);
-    renderEvents(data.events);
-    renderAnnouncements(data.announcements);
   }
 
   async function loadStudentDashboard() {
@@ -408,15 +439,22 @@
         <div class="setting-row"><span><b>Session</b><small>Your sign-in is secured by an HTTP-only session cookie.</small></span><button class="btn btn-secondary" type="button" data-action="logout">Sign out</button></div>
       </div></article>`;
     for (const input of document.querySelectorAll('[data-setting]')) {
-      input.checked = localStorage.getItem(`smart-campus.${input.dataset.setting}`) !== 'false';
+      input.checked = preference(input.dataset.setting);
       applySetting(input.dataset.setting, input.checked);
     }
   }
 
+  function preference(name) {
+    try {
+      const value = localStorage.getItem(`smart-campus.${name}`);
+      if (value != null) return value === 'true';
+    } catch { /* Use defaults when storage is unavailable. */ }
+    return name === 'welcome';
+  }
+
   function applySetting(name, enabled) {
-    const className = name === 'compact' ? 'compact-mode' : 'hide-welcome';
-    if (enabled) root.classList.add(className);
-    else root.classList.remove(className);
+    if (name === 'compact') root.classList.toggle('compact-mode', enabled);
+    if (name === 'welcome') root.classList.toggle('hide-welcome', !enabled);
   }
 
   async function loadAdminDashboard() {
@@ -492,7 +530,9 @@
     const error = document.querySelector('#login-error');
     const button = form.querySelector('button[type="submit"]');
     if (!identity || !password) {
-      error.textContent = 'Please enter your student ID or email and password.';
+      const field = form.elements.namedItem(!identity ? 'identity' : 'password');
+      field.focus();
+      error.textContent = !identity ? 'Enter your student ID or email.' : 'Enter your password.';
       error.hidden = false;
       return;
     }
@@ -618,6 +658,14 @@
     const button = event.target.closest('[data-action]');
     if (!button) return;
     const action = button.dataset.action;
+    if (action === 'password') {
+      const input = document.getElementById('login-password');
+      const reveal = input.type === 'password';
+      input.type = reveal ? 'text' : 'password';
+      button.setAttribute('aria-label', reveal ? 'Hide password' : 'Show password');
+      button.innerHTML = navIcon(reveal ? 'hidden' : 'eye');
+      return;
+    }
     if (action === 'theme-toggle') {
       setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
       return;
@@ -655,6 +703,8 @@
       try {
         await loadStudentDashboard();
       } catch (failure) {
+        button.disabled = false;
+        button.textContent = 'Refresh overview';
         showMessage(failure.message);
       }
       return;
@@ -695,14 +745,35 @@
         showMessage(failure.message);
       }
     } else if (action === 'menu') {
-      document.querySelector('.sidebar')?.classList.toggle('open');
+      toggleMenu();
     }
   }
+
+  function toggleMenu() {
+    const open = document.querySelector('.app-shell').classList.toggle('menu-open');
+    const trigger = document.querySelector('[aria-controls="sidebar"]');
+    trigger.setAttribute('aria-expanded', String(open));
+    document.querySelector('.main').inert = open;
+    (open ? document.querySelector('.sidebar .mobile-menu') : trigger).focus();
+  }
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && document.querySelector('.menu-open')) toggleMenu();
+  });
+  window.matchMedia('(max-width: 860px)').addEventListener('change', () => {
+    if (document.querySelector('.menu-open')) toggleMenu();
+  });
+  window.addEventListener('storage', (event) => {
+    if (event.key === 'smart-campus.theme') {
+      document.documentElement.dataset.theme = event.newValue === 'dark' ? 'dark' : 'light';
+      updateThemeButtons();
+    }
+  });
 
   function handleChange(event) {
     const setting = event.target.dataset.setting;
     if (setting) {
-      localStorage.setItem(`smart-campus.${setting}`, String(event.target.checked));
+      try { localStorage.setItem(`smart-campus.${setting}`, String(event.target.checked)); } catch { /* Tab only. */ }
       applySetting(setting, event.target.checked);
     }
   }
@@ -721,12 +792,9 @@
   function updateThemeButtons() {
     const isDark = document.documentElement.dataset.theme === 'dark';
     document.querySelectorAll('[data-action="theme-toggle"]').forEach((button) => {
-      button.setAttribute('aria-pressed', String(isDark));
-      button.setAttribute('aria-label', `Switch to ${isDark ? 'light' : 'dark'} theme`);
-      const icon = button.querySelector('[aria-hidden="true"]');
-      const label = button.querySelector('.theme-toggle-label');
-      if (icon) icon.textContent = isDark ? '☀' : '☾';
-      if (label) label.textContent = isDark ? 'Light theme' : 'Dark theme';
+      const label = isDark ? 'Light theme' : 'Dark theme';
+      button.setAttribute('aria-label', `Switch to ${label.toLowerCase()}`);
+      button.innerHTML = `${navIcon(isDark ? 'events' : 'moon')}<span>${label}</span>`;
     });
   }
 
@@ -779,10 +847,11 @@
         window.location.replace('/login.html');
         return;
       }
-      const target = content();
-      if (target) target.innerHTML = `<div class="page-heading"><h1>We could not load this page</h1><p>${escapeHtml(failure.message)}</p><a class="btn btn-secondary" href="/index.html">Try again</a></div>`;
+      const target = content() || root;
+      target.innerHTML = `<div class="page-heading"><h1>We could not load this page</h1><p>${escapeHtml(failure.message)}</p><a class="btn btn-secondary" href="/index.html">Try again</a></div>`;
     }
   }
 
+  root.innerHTML = '<p role="status" class="loading-state">Loading your campus information…</p>';
   void initialize();
 }());
