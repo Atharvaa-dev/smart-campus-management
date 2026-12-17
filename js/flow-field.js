@@ -53,7 +53,7 @@
   let selectedScale = 'classic';
 
   function mount(canvas, options = {}) {
-    if (!canvas || !canvas.getContext) return;
+    if (!canvas?.getContext || !window.ResizeObserver || !window.IntersectionObserver) return;
     current?.stop();
     const context = canvas.getContext('2d', { alpha: true, desynchronized: true });
     if (!context) return;
@@ -126,6 +126,7 @@
         frame = requestAnimationFrame(draw);
       }
     };
+    const stage = canvas.parentElement;
     const move = (event) => {
       const rect = canvas.getBoundingClientRect();
       pointer.x = event.clientX - rect.left;
@@ -135,27 +136,27 @@
     const intersection = new IntersectionObserver(([entry]) => {
       intersecting = entry.isIntersecting;
       visible = intersecting && !document.hidden;
-      if (!visible) cancelAnimationFrame(frame);
-      else if (!reduced && !stopped) frame = requestAnimationFrame(draw);
+      cancelAnimationFrame(frame);
+      if (visible && !reduced && !stopped) frame = requestAnimationFrame(draw);
     });
     const observer = new ResizeObserver(resize);
     const visibility = () => {
       visible = intersecting && !document.hidden;
-      if (!visible) cancelAnimationFrame(frame);
-      else if (!reduced && !stopped) frame = requestAnimationFrame(draw);
+      cancelAnimationFrame(frame);
+      if (visible && !reduced && !stopped) frame = requestAnimationFrame(draw);
     };
     const stop = () => {
       stopped = true; cancelAnimationFrame(frame);
       observer.disconnect(); intersection.disconnect();
       document.removeEventListener('visibilitychange', visibility);
-      canvas.removeEventListener('pointermove', move);
-      canvas.removeEventListener('pointerleave', leave);
+      stage.removeEventListener('pointermove', move);
+      stage.removeEventListener('pointerleave', leave);
     };
     observer.observe(canvas);
     intersection.observe(canvas);
     document.addEventListener('visibilitychange', visibility);
-    canvas.addEventListener('pointermove', move, { passive: true });
-    canvas.addEventListener('pointerleave', leave);
+    stage.addEventListener('pointermove', move, { passive: true });
+    stage.addEventListener('pointerleave', leave);
     current = { stop, canvas };
     selectedScale = canvas.dataset.scale || selectedScale;
     if (reduced) resize();
@@ -163,6 +164,10 @@
 
   window.SmartCampusFlowField = {
     mount,
+    unmount() {
+      current?.stop();
+      current = null;
+    },
     setScale(scale) {
       if (!scales[scale]) return;
       selectedScale = scale;
