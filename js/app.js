@@ -87,19 +87,49 @@
             <p>From your next class to your next deadline, keep everything in one place.</p>
           </div>
           <div class="login-art" aria-hidden="true">
-            <span class="sun"></span>
-            <svg viewBox="0 0 900 380" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M-20 83Q92 17 186 73C263 123 299 33 244 51S261 152 358 40" stroke-width="2" stroke-dasharray="6 8"/>
-              <path d="M325 31L382 10 358 63l-8-20Z" fill="#fffcf1" stroke="#2a2331" stroke-width="2.3"/>
-              <path d="M350 43l32-33-40 28-2 12 10-7" fill="#a98ae5" stroke="#2a2331" stroke-width="2"/>
-              <path stroke-width="3" d="M588 81q9-3 15 6 3-10 13-11m-49 19q7-1 12 5 4-9 10-9m43-41q8-1 12 6 5-10 12-10"/>
+            <svg viewBox="0 0 900 380" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <defs>
+                <radialGradient id="moonlight">
+                  <stop stop-color="#e8ddff" stop-opacity=".25"/>
+                  <stop offset="1" stop-color="#bda5ff" stop-opacity="0"/>
+                </radialGradient>
+                <path id="spark" d="M0-12Q1-1 10 0 1 1 0 12-1 1-10 0-1-1 0-12Z"/>
+              </defs>
+              <g class="day-sky">
+                <g fill="#ffbd30" class="sun-halo">
+                  <circle cx="729" cy="100" r="136" opacity=".12"/>
+                  <circle cx="729" cy="100" r="117" opacity=".23"/>
+                </g>
+                <circle cx="729" cy="100" r="98" fill="#ffbc31"/>
+                <path class="birds" stroke="currentColor" stroke-width="3" d="M588 81q9-3 15 6 3-10 13-11m-49 19q7-1 12 5 4-9 10-9m43-41q8-1 12 6 5-10 12-10"/>
+              </g>
+              <g class="night-sky">
+                <g class="moon">
+                  <circle cx="729" cy="66" r="136" fill="url(#moonlight)"/>
+                  <path d="M736 5A63 63 0 1 0 790 85 51 51 0 0 1 736 5Z" fill="#fff1c3"/>
+                  <g fill="#e9ca91" opacity=".52">
+                    <circle cx="692" cy="63" r="8"/><circle cx="699" cy="46" r="3.5"/>
+                    <circle cx="720" cy="105" r="6"/><circle cx="735" cy="110" r="3"/>
+                  </g>
+                </g>
+                <g class="stars" fill="#ffe7a3">
+                  <use href="#spark" x="762" y="40"/><use href="#spark" x="593" y="77"/>
+                  <circle cx="150" cy="14" r="2.5"/><circle cx="542" cy="46" r="2.5"/>
+                  <circle cx="819" cy="65" r="3"/><circle cx="629" cy="19" r="2"/>
+                </g>
+                <g class="stars" fill="#f3eaff">
+                  <use href="#spark" x="826" y="15"/><use href="#spark" x="634" y="45"/>
+                  <use href="#spark" x="207" y="30"/>
+                  <circle cx="80" cy="11" r="2"/><circle cx="783" cy="57" r="2.5"/>
+                  <circle cx="567" cy="17" r="2"/><circle cx="854" cy="84" r="2.5"/>
+                </g>
+              </g>
+              <g class="paper-flight">
+                <path d="M-20 83Q92 17 186 73C263 123 299 33 244 51S261 152 358 40" stroke="currentColor" stroke-width="2" stroke-dasharray="6 8"/>
+                <path d="M325 31L382 10 358 63l-8-20Z" fill="#fffcf1" stroke="#2a2331" stroke-width="2.3"/>
+                <path d="M350 43l32-33-40 28-2 12 10-7" fill="#a98ae5" stroke="#2a2331" stroke-width="2"/>
+              </g>
             </svg>
-          </div>
-          <div class="flow-controls" role="group" aria-label="Background motion scale">
-            <span>Flow</span>
-            <button type="button" data-action="flow-scale" data-scale="fine" aria-pressed="false">Fine</button>
-            <button type="button" data-action="flow-scale" data-scale="classic" aria-pressed="true">Classic</button>
-            <button type="button" data-action="flow-scale" data-scale="broad" aria-pressed="false">Broad</button>
           </div>
         </section>
         <section class="login-panel" aria-labelledby="sign-in-heading">
@@ -130,7 +160,7 @@
           ${credit}
         </section>
       </main>`;
-    window.SmartCampusFlowField?.mount(document.querySelector('.login-flow-field'), { particleCount: 1800, noiseScale: 0.0025, mouseRadius: 150, mouseForce: 2.5 });
+    window.SmartCampusFlowField?.mount(document.querySelector('.login-flow-field'), { particleCount: 1800, mouseRadius: 150, mouseForce: 2.5 });
     updateThemeButtons();
   }
 
@@ -367,7 +397,7 @@
         <article class="card"><div class="card-head"><div><span class="section-kicker">ON CAMPUS</span><h2>Campus events</h2><p>Upcoming activities</p></div><a class="link-button" href="/events.html">Explore events <span aria-hidden="true">↗</span></a></div><div id="event-cards" class="card-body compact-list">${eventMarkup(data.events)}</div></article>
         <article class="card"><div class="card-head"><div><span class="section-kicker">CAMPUS NOTES</span><h2>Announcements</h2><p>Important updates</p></div><a class="link-button" href="/announcements.html">All notices <span aria-hidden="true">↗</span></a></div><div id="notice-list" class="card-body compact-list">${announcementMarkup(data.announcements)}</div></article>
       </div>`;
-    window.SmartCampusFlowField?.mount(document.querySelector('.dashboard-flow-field'), { particleCount: 1300, noiseScale: 0.0014, mouseRadius: 120, mouseForce: 1.4 });
+    window.SmartCampusFlowField?.mount(document.querySelector('.dashboard-flow-field'), { particleCount: 1300, mouseRadius: 120, mouseForce: 1.4 });
   }
 
   async function loadStudentDashboard() {
@@ -668,14 +698,6 @@
     }
     if (action === 'theme-toggle') {
       setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
-      return;
-    }
-    if (action === 'flow-scale') {
-      const scale = button.dataset.scale;
-      document.querySelectorAll('[data-action="flow-scale"]').forEach((control) => {
-        control.setAttribute('aria-pressed', String(control === button));
-      });
-      window.SmartCampusFlowField?.setScale(scale);
       return;
     }
     if (action === 'assignment-status-save') {
