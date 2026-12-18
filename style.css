@@ -114,11 +114,27 @@ input[readonly] { color: var(--muted); background: var(--raised) }
 .login-copy em { color: #65428f; font: italic 1.17em/.98 Georgia, serif; letter-spacing: -.055em }
 .login-copy p { max-width: 39ch; margin-top: 24px; font-size: clamp(1rem, 1.28vw, 1.3rem); line-height: 1.6; color: #4b4144; text-wrap: pretty }
 .login-art { position: relative; width: 100%; aspect-ratio: 900/380; flex: none; margin-top: auto }
-.login-art::after { content: ""; position: absolute; inset: 0; background: url('/assets/images/campus-login.svg') center bottom / 100% auto no-repeat }
-.login-art svg { position: absolute; inset: 0; width: 100%; height: 100%; animation: float 9s ease-in-out infinite alternate }
-.sun { background: #ffbc31; width: 22%; aspect-ratio: 1; position: absolute; right: 8%; top: 0; border-radius: 50%; box-shadow: 0 0 0 14px #ffcb453b,0 0 0 30px #ffcb4521 }
+/* Keep the campus in front of the sky, with both palettes ready for a theme change. */
+.login-art::before, .login-art::after {
+  content: ""; position: absolute; z-index: 1; inset: 0; pointer-events: none;
+  background: url('/assets/images/campus-login.svg') center top / 100% auto no-repeat;
+}
+.login-art::after { background-image: url('/assets/images/campus-login.svg#night'); opacity: 0; transition: opacity .35s ease }
+.login-art svg { position: absolute; inset: 0; width: 100%; height: auto; overflow: visible }
+.night-sky, [data-theme="dark"] .day-sky { display: none }
+[data-theme="dark"] .night-sky { display: block }
+[data-theme="dark"] .login-art::after { opacity: 1 }
+.day-sky, .night-sky { animation: sky-rise .65s cubic-bezier(.22,1,.36,1) both }
+.sun-halo { transform-origin: 729px 100px; animation: sunshine 5s ease-in-out infinite alternate }
+.birds { animation: glide 7s ease-in-out infinite alternate }
+.moon { animation: moon-drift 6s ease-in-out infinite alternate }
+.stars { animation: twinkle 3.2s ease-in-out infinite alternate }
+.stars + .stars { animation-duration: 2.4s; animation-delay: -2.4s }
+.paper-flight { animation: soar 5s ease-in-out infinite alternate; transition: translate .65s cubic-bezier(.22,1,.36,1) }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .login-art:hover .paper-flight { translate: 28px -6px }
+}
 .flow-field-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; pointer-events: none; display: none }
-.flow-controls { display: none }
 .login-brand-panel::before, .dashboard-hero::before {
   content: ""; position: absolute; z-index: -1; inset: -30%; pointer-events: none;
   background: radial-gradient(ellipse 44% 50% at 72% 54%, #ffcc6c91, transparent),
@@ -128,42 +144,42 @@ input[readonly] { color: var(--muted); background: var(--raised) }
 [data-theme="dark"] .login-brand-panel { background: linear-gradient(155deg, #201c28, #352737); color: #fff8ee }
 [data-theme="dark"] .login-copy em { color: #ffcf72 }
 [data-theme="dark"] .login-copy p { color: #ece4f4 }
-[data-theme="dark"] .login-art::after { background-image: url('/assets/images/campus-login.svg#night') }
-[data-theme="dark"] .sun { background: #ffecb1; box-shadow: 0 0 0 14px #fff3cd12,0 0 0 34px #fff3cd09 }
 [data-theme="dark"] .flow-field-canvas { display: block; opacity: .72 }
 [data-theme="dark"] .login-brand-panel::before, [data-theme="dark"] .dashboard-hero::before {
   animation: none; background: linear-gradient(100deg, #17131deb 10%, #2118298a 54%, transparent 86%); inset: 0;
 }
-[data-theme="dark"] .flow-controls {
-  position: absolute; bottom: 16px; left: 5%; z-index: 1; display: flex; align-items: center;
-  gap: 2px; padding: 4px; border: 1px solid #625771; border-radius: 22px; background: #201b2a; color: #fff6eb; font-size: .8125rem;
-}
-.flow-controls span { margin-inline: 10px }
-.flow-controls button { padding: 6px 11px; border-radius: 18px }
-.flow-controls button:hover { background: #433852 }
-.flow-controls [aria-pressed="true"], .flow-controls [aria-pressed="true"]:hover { background: #ffcb57; color: #221824 }
 .login-panel { display: grid; grid-template-rows: auto 1fr auto; gap: 32px; padding: clamp(24px, 4.5vh, 56px) 8% 0; align-items: center }
 .login-panel .theme-toggle { justify-self: end }
+.login-panel .theme-toggle svg { animation: turn-icon .38s ease-out }
 .login-form { min-width: 0; justify-self: center; width: min(100%, 420px); animation: reveal .4s ease both }
 .login-form h2 { font-size: clamp(2rem, 3.2vw, 3.1rem); font-weight: 650; letter-spacing: -.055em; line-height: 1.13 }
 .login-form > p { color: var(--muted); margin-block: 12px 36px; font-size: 1.0625rem }
 .login-form .field { margin-top: 22px }
 .input-group { position: relative; color: var(--muted) }
-.input-group > svg { position: absolute; left: 16px; top: calc(50% - 10px); pointer-events: none }
+.input-group > svg { position: absolute; left: 16px; top: calc(50% - 10px); pointer-events: none; transition: transform .2s }
+.input-group:focus-within > svg { color: var(--accent); transform: scale(1.12) }
 .input-group input { padding-inline: 49px 12px; min-height: 55px; border-radius: 12px }
 .input-group #login-password { padding-right: 54px }
 .input-group button { position: absolute; right: 4px; top: calc(50% - 23px); display: grid; place-items: center; width: 46px; height: 46px; border-radius: 9px }
 .input-group button:hover { background: var(--highlight); color: var(--accent) }
 .login-form .btn { width: 100%; margin-top: 30px; min-height: 55px; font-size: 1rem; border-radius: 12px; gap: 12px }
 .login-form .btn:not(:disabled)::after { content: "→"; font-size: 1.4rem; line-height: 1; transition: transform .2s }
-.login-form .btn:hover::after { transform: translateX(4px) }
+.login-form .btn:is(:hover, :focus-visible)::after { transform: translateX(4px) }
+.login-form .btn:active:not(:disabled) { transform: translateY(1px) }
+.login-help[open] p { animation: reveal .24s ease-out }
 .login-help { margin-top: 22px; text-align: center; font-size: .94rem }
 .login-help summary { list-style: none; color: var(--accent); font-weight: 600; width: fit-content; margin: auto }
 .login-help summary::-webkit-details-marker { display: none }
 .login-help summary:hover { text-decoration: underline; text-underline-offset: 4px }
 .login-help p { margin: 10px 0 0; color: var(--muted) }
 @keyframes sunlit-drift { from { transform: translate(-7%, 0) } to { transform: translate(9%, 10%) } }
-@keyframes float { from { transform: translateY(1%) } to { transform: translateY(-3%) } }
+@keyframes sky-rise { from { opacity: 0; transform: translateY(38px) } }
+@keyframes sunshine { to { opacity: .65; transform: scale(1.09) } }
+@keyframes glide { from { transform: translate(-20px, 5px) } to { transform: translate(16px, -14px) } }
+@keyframes moon-drift { to { transform: translateY(-9px) } }
+@keyframes twinkle { from { opacity: .4 } to { opacity: 1 } }
+@keyframes soar { from { transform: translate(-8px, 6px) } to { transform: translate(5px, -6px) } }
+@keyframes turn-icon { from { transform: rotate(-65deg) scale(.75) } }
 @keyframes reveal { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
 
 /* Navigation and page layout */
@@ -387,11 +403,8 @@ input.switch:checked { background: #6c45af }
   .login-brand-panel .brand-mark { width: 36px; height: 36px; border-radius: 10px }
   .login-copy { padding: 24px 0 0; margin: 0 6%; z-index: 1 }
   .login-copy h1 { font-size: clamp(2rem, 8.6vw, 3rem) }
-  .login-copy p, [data-theme="dark"] .flow-controls { display: none }
-  .login-art { margin-top: 8px; aspect-ratio: 900/335; overflow: hidden }
-  .login-art svg { top: 4% }
-  .login-art::after { background-position: center top }
-  .sun { width: 17%; right: 9%; top: 8% }
+  .login-copy p { display: none }
+  .login-art { margin-top: 8px; aspect-ratio: 900/335 }
   .login-panel { display: flex; flex: 1; flex-direction: column; justify-content: center; padding: 28px 6% 0; gap: 18px }
   .login-panel .theme-toggle { position: absolute; top: 18px; right: 6%; z-index: 2; min-height: 38px; padding: 8px 12px; font-size: .8rem }
   .login-form { margin: auto }
