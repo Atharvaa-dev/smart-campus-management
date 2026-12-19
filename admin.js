@@ -15,9 +15,12 @@ const subjectFilterSchema = z.object({
 router.use(requireAuth, requireRole('admin'));
 
 router.get('/overview', async (_req, res) => {
-  const [studentRows, subjectRows, eventRows] = await Promise.all([
-    pool.execute('SELECT COUNT(*) AS count FROM students'),
-    pool.execute('SELECT COUNT(*) AS count FROM subjects WHERE is_active = TRUE'),
+  const [[counts], [upcomingEvents], [notices]] = await Promise.all([
+    pool.execute(`SELECT
+      (SELECT COUNT(*) FROM students s JOIN users u ON u.id = s.user_id WHERE u.is_active = TRUE) AS students,
+      (SELECT COUNT(*) FROM subjects WHERE is_active = TRUE) AS subjects,
+      (SELECT COUNT(*) FROM assignments) AS assignments,
+      (SELECT COUNT(*) FROM campus_events WHERE is_published = TRUE AND starts_at >= UTC_TIMESTAMP()) AS events`),
     pool.execute(
       `SELECT id, title, event_type AS eventType,
               DATE_FORMAT(starts_at, '%Y-%m-%dT%H:%i:%s') AS startsAt, location
@@ -25,13 +28,18 @@ router.get('/overview', async (_req, res) => {
        WHERE is_published = TRUE AND starts_at >= UTC_TIMESTAMP()
        ORDER BY starts_at ASC LIMIT 5`,
     ),
+    pool.execute(`SELECT title, category, DATE_FORMAT(published_at, '%Y-%m-%dT%H:%i:%s') AS publishedAt
+      FROM announcements WHERE is_published = TRUE ORDER BY published_at DESC, id DESC LIMIT 4`),
   ]);
 
   res.json({
     data: {
-      studentCount: Number(studentRows[0][0].count),
-      subjectCount: Number(subjectRows[0][0].count),
-      upcomingEvents: eventRows[0],
+      studentCount: Number(counts[0].students),
+      subjectCount: Number(counts[0].subjects),
+      assignmentCount: Number(counts[0].assignments),
+      eventCount: Number(counts[0].events),
+      upcomingEvents,
+      notices,
     }
   });
 });

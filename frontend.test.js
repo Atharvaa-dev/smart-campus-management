@@ -29,7 +29,7 @@ function createElement() {
   };
 }
 
-function createFrontend(page, fetchMock, apiBaseUrl = '/api') {
+function createFrontend(page, fetchMock, apiBaseUrl = '/api', pathname = '/admin.html') {
   const elements = new Map();
   const listeners = new Map();
   const storage = new Map();
@@ -49,7 +49,7 @@ function createFrontend(page, fetchMock, apiBaseUrl = '/api') {
     setItem: (key, value) => storage.set(key, value),
     removeItem: (key) => storage.delete(key),
   };
-  const location = { replacedWith: '', replace(value) { this.replacedWith = value; } };
+  const location = { pathname, replacedWith: '', replace(value) { this.replacedWith = value; } };
   const window = {
     innerWidth: 1200,
     matchMedia: () => ({ addEventListener() {} }),
@@ -72,6 +72,7 @@ function createFrontend(page, fetchMock, apiBaseUrl = '/api') {
     console,
   };
 
+  vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, 'js/admin.js'), 'utf8'), context);
   vm.runInNewContext(frontendSource, context, { filename: 'js/app.js' });
   return { elements, listeners, location, storage, select };
 }
@@ -242,7 +243,7 @@ test('renders the admin dashboard from role-protected API data', async () => {
     calls.push(url);
     const responses = {
       '/api/auth/me': { role: 'admin', email: 'admin@example.test', student: null },
-      '/api/admin/overview': { studentCount: 4, subjectCount: 7, upcomingEvents: [] },
+      '/api/admin/overview': { studentCount: 4, subjectCount: 7, upcomingEvents: [], notices: [], assignmentCount: 6, eventCount: 0 },
       '/api/admin/students': [{ studentNumber: 'STU-1', name: 'Directory Student', course: 'Computer Science', semester: 'Semester 1', email: 'student@example.test', attendancePercent: 80 }],
       '/api/admin/audit-log': [],
       '/api/admin/subjects': [{ code: 'CS101', name: 'Foundations', course: 'Computer Science', semester: 'Semester 1' }],
@@ -251,22 +252,28 @@ test('renders the admin dashboard from role-protected API data', async () => {
     return response(responses[url]);
   };
 
-  const frontend = createFrontend('admin', fetchMock);
+  const overview = createFrontend('admin', fetchMock);
   await flush();
-  const dashboard = frontend.select('#page-content').innerHTML;
-  assert(calls.includes('/api/admin/overview'));
-  assert(calls.includes('/api/admin/students'));
-  assert(calls.includes('/api/admin/subjects'));
-  assert(calls.includes('/api/admin/audit-log'));
-  assert(calls.includes('/api/admin/assignment-submissions'));
-  assert.match(dashboard, /Directory Student/);
-  assert.match(dashboard, /Assignment submissions/);
+  assert.deepEqual(calls, ['/api/auth/me','/api/admin/overview']);
+  assert.match(overview.select('#page-content').innerHTML, /New assignment/);
+  assert.doesNotMatch(overview.select('#page-content').innerHTML, /Directory Student|Save status/);
+  const students = createFrontend('admin', fetchMock, '/api', '/admin/students');
+  await flush();
+  assert.match(students.select('#page-content').innerHTML, /Directory Student/);
+  assert.match(students.select('#page-content').innerHTML, /Record attendance/);
+  const work = createFrontend('admin', fetchMock, '/api', '/admin/assignments');
+  await flush();
+  const dashboard = work.select('#page-content').innerHTML;
   assert.match(dashboard, /Midterm &lt;project&gt;/);
   assert.doesNotMatch(dashboard, /Midterm <project>/);
   assert.match(dashboard, /value="in_progress">In progress/);
   assert.match(dashboard, /Save status/);
-  assert.match(dashboard, /Create campus event/);
-  assert.match(dashboard, /Record attendance/);
+  assert(!calls.includes('/api/admin/subjects'));
+  assert(!calls.includes('/api/admin/audit-log'));
+  const activity = createFrontend('admin', fetchMock, '/api', '/admin/activity');
+  await flush();
+  assert.match(activity.select('#page-content').innerHTML, /Admin activity/);
+  assert(calls.includes('/api/admin/audit-log'));
 });
 
 test('admin publishing forms send the class, notice and event fields and reload the dashboard', async () => {
@@ -280,7 +287,7 @@ test('admin publishing forms send the class, notice and event fields and reload 
     if (url === '/api/auth/me') return response({ role: 'admin', email: 'admin@example.test' });
     if (url === '/api/admin/overview') {
       reloads++;
-      return response({ studentCount: 1, subjectCount: 1, upcomingEvents: [] });
+      return response({ studentCount: 1, subjectCount: 1, upcomingEvents: [], notices: [], assignmentCount: 6, eventCount: 0 });
     }
     return response([]);
   });
@@ -316,7 +323,7 @@ test('saves an admin assignment status and refreshes the dashboard with a succes
   const fetchMock = async (url, options = {}) => {
     calls.push({ url, options });
     if (url === '/api/auth/me') return response({ role: 'admin', email: 'admin@example.test', student: null });
-    if (url === '/api/admin/overview') return response({ studentCount: 1, subjectCount: 1, upcomingEvents: [] });
+    if (url === '/api/admin/overview') return response({ studentCount: 1, subjectCount: 1, upcomingEvents: [], notices: [], assignmentCount: 6, eventCount: 0 });
     if (url === '/api/admin/students') return response([]);
     if (url === '/api/admin/subjects' || url === '/api/admin/audit-log') return response([]);
     if (url === '/api/admin/assignment-submissions') {
@@ -329,7 +336,7 @@ test('saves an admin assignment status and refreshes the dashboard with a succes
     throw new Error(`Unexpected test fetch: ${url}`);
   };
 
-  const frontend = createFrontend('admin', fetchMock);
+  const frontend = createFrontend('admin', fetchMock, '/api', '/admin/assignments');
   await flush();
   const row = { querySelector: () => ({ value: 'submitted' }) };
   const button = {

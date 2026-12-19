@@ -130,12 +130,17 @@ function sendFrontendFile(file) {
 app.get('/css/style.css', sendFrontendFile('style.css'));
 app.get('/style.css', sendFrontendFile('style.css'));
 app.get('/js/app.js', sendFrontendFile('js/app.js'));
+app.get('/js/admin.js', sendFrontendFile('js/admin.js'));
+app.get('/js/flow-field.js', sendFrontendFile('js/flow-field.js'));
 app.get('/js/config.js', sendFrontendFile('js/config.js'));
 app.get('/frontend.js', sendFrontendFile('js/app.js'));
 app.get('/assets/images/campus-login.svg', sendFrontendFile('campus-login.svg'));
 
 // Admin HTML is protected on the server; hiding its navigation link alone would not secure it.
-app.get('/admin.html', requireAuth, requireRole('admin'), (req, res, next) => {
+const adminPages = ['/admin.html', '/admin/students', '/admin/assignments', '/admin/timetable',
+  '/admin/events', '/admin/announcements', '/admin/activity'];
+app.get(adminPages, requireAuth, requireRole('admin'), (req, res, next) => {
+  res.set('Cache-Control', 'private, no-store');
   res.sendFile(path.join(projectRoot, 'admin.html'), (error) => error && next(error));
 });
 

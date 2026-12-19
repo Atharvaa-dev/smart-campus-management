@@ -80,7 +80,7 @@ From the project root:
 npm install
 ```
 
-Create a student for the optional attendance seed. The command asks for a password that is visible while typing in the terminal; use at least 12 characters. Keep the sample student number if you want the seed's sample a[...]
+Create a student for the optional attendance seed. The command asks for a password that is visible while typing in the terminal; use 8–12 characters with at least one uppercase letter, one lowercase letter, one number and one special character. Spaces are not accepted. Keep the sample student number if you want the seed's sample a[...]
 
 ```powershell
 npm run student:create -- --email aarav.sharma@campus.edu --name "Aarav Sharma" --student-number STU-2024-0187 --course "B.Tech Computer Science" --semester "Semester 4" --phone "+91 98765 43210"
@@ -96,7 +96,7 @@ The seed is repeatable: it skips existing sample records. It creates attendance 
 
 ## 4. Create the first admin account
 
-Create the administrator from an interactive terminal so the password is entered without echo and is hashed with bcrypt before it reaches MySQL:
+Create the administrator from a private terminal. The input is visible while typing and the command hashes the password with bcrypt. Both roles follow the same password requirements.
 
 ```powershell
 npm run admin:create -- --email admin@campus.edu --name "Campus Admin"
@@ -126,6 +126,12 @@ For VS Code Live Server, `js/config.js` uses `http://localhost:3000/api` when th
 
 The normal setup requires just one terminal: `npm run dev`, then open `http://localhost:3000`. For the separate-port setup, start Express in one terminal and Live Server from VS Code on the proje[...]
 
+## Administration
+
+Sign in at `/login.html` and use the sidebar to navigate between the overview, students and attendance, assignments, timetable, events, announcements, and activity. Subject-based work follows the course and semester. Notices and events are campus-wide.
+
+Students can change their password in Settings. Administrators use Change password in the sidebar. Changes require the current password and sign out all sessions. Existing accounts can still sign in with their original credentials until the next change.
+
 ## API routes
 
 All successful API responses use a `{ "data": ... }` envelope. Validation errors return `400`, missing sessions return `401`, insufficient roles return `403`, and missing records return `404`.
@@ -134,6 +140,7 @@ All successful API responses use a `{ "data": ... }` envelope. Validation errors
 | --- | --- | --- |
 | `GET /api/health` | Public | Check server and database connectivity |
 | `POST /api/auth/login` | Public, rate-limited | Sign in with student number/email and password |
+| `POST /api/auth/password` | Signed in | Verify current password, set a new one, and revoke sessions |
 | `POST /api/auth/logout` | Public | Revoke current session and clear cookie |
 | `GET /api/auth/me` | Signed in | Current account and student profile |
 | `GET /api/profile` | Student | Read profile |

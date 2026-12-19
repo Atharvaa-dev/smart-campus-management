@@ -89,3 +89,11 @@ test('reports database failures without printing raw driver details', () => {
   assert.match(message, /MYSQL_USER and MYSQL_PASSWORD/);
   assert.doesNotMatch(message, /do-not-print/);
 });
+
+test('new passwords require 8 to 12 characters with each required character type', () => {
+  const { newPassword } = require('./password-policy');
+  for (const value of ['Good#123', 'Abcde#123456']) assert(newPassword.safeParse(value).success);
+  for (const value of ['Ab1!xyz', 'Abcde#1234567', 'password1!', 'PASSWORD1!', 'Number1A', 'NoDigits!', 'Pass 123', 'Passé123']) {
+    assert(!newPassword.safeParse(value).success);
+  }
+});

@@ -177,6 +177,11 @@
 
   function navIcon(key) {
     const icons = {
+      students: '<circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0M16 5a3 3 0 0 1 0 6m1 3q5 0 5 6"/>',
+      work: '<rect x="4" y="4" width="16" height="18" rx="3"/><rect x="8" y="2" width="8" height="5" rx="2" fill="var(--surface)"/><path d="m8 14 3 3 5-6"/>',
+      ticket: '<path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4zM15 5v3m0 3v2m0 3v3"/>',
+      activity: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5m4-1v5l3 2"/>',
+      search: '<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>',
       cap: '<path d="m1 9 11-5 11 5-11 5zM5 11v6q7 5 14 0v-6M22 10v7" stroke-width="2"/>',
       lock: '<rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 4v3"/>',
       eye: '<path d="M2 12q10-16 20 0-10 16-20 0Z"/><circle cx="12" cy="12" r="3"/>',
@@ -202,7 +207,8 @@
   function renderShell() {
     window.SmartCampusFlowField?.unmount();
     const isAdmin = currentUser.role === 'admin';
-    const links = isAdmin ? [['admin', 'Admin dashboard', '/admin.html']] : navItems;
+    const links = isAdmin ? adminNav : navItems;
+    const activeKey = isAdmin ? adminView()[0] : page;
     const displayName = currentUser.student?.name || currentUser.email;
     root.innerHTML = `
       <div class="app-shell">
@@ -213,9 +219,10 @@
           </div>
           <p class="nav-label">${isAdmin ? 'Administration' : 'Student portal'}</p>
           <nav class="nav-list" aria-label="Main navigation">
-            ${links.map(([key, label, href]) => `<a class="nav-link${page === key ? ' active' : ''}" href="${href}"${page === key ? ' aria-current="page"' : ''}>${navIcon(key)}<span>${escapeHtml(label)}</span></a>`).join('')}
+            ${links.map(([key, label, href, icon]) => `<a class="nav-link${activeKey === key ? ' active' : ''}" href="${href}"${activeKey === key ? ' aria-current="page"' : ''}>${navIcon(icon || key)}<span>${escapeHtml(label)}</span></a>`).join('')}
           </nav>
           <div class="nav-bottom">
+            ${isAdmin ? `<button class="nav-link" type="button" data-action="change-password">${navIcon('lock')}<span>Change password</span></button>` : ''}
             <button class="nav-link logout-button" type="button" data-action="logout">${navIcon('logout')}<span>Sign out</span></button>
             ${isAdmin ? '' : `<a class="sidebar-promo" href="/timetable.html">${navIcon('timetable')}<span>Weekly timetable</span><span aria-hidden="true">↗</span></a>`}
           </div>
@@ -227,7 +234,7 @@
             <div class="student-menu"><span class="avatar">${escapeHtml(initials(displayName))}</span><div><b>${escapeHtml(displayName)}</b><span>${isAdmin ? 'Administrator' : escapeHtml(currentUser.student?.studentNumber || currentUser.email)}</span></div></div>
           </header>
           <div id="app-message" class="app-message" role="status" hidden></div>
-          <section id="page-content" class="content" aria-live="polite"><p class="loading-state">Loading your campus information…</p></section>
+          <section id="page-content" tabindex="-1" class="content" aria-live="polite"><p class="loading-state">Loading your campus information…</p></section>
           ${credit}
         </main>
       </div>`;
@@ -401,37 +408,46 @@
   }
 
   async function loadStudentDashboard() {
+    const version = viewVersion;
     const overview = initialDashboard || (await request('/dashboard')).overview;
+    if (version !== viewVersion) return;
     initialDashboard = null;
     renderDashboard(overview);
   }
 
   async function loadStudentPage() {
+    const version = viewVersion;
     const target = content();
     if (page === 'dashboard') {
       await loadStudentDashboard();
     } else if (page === 'attendance') {
       const data = await request('/attendance');
+      if (version !== viewVersion) return;
       target.innerHTML = `<div class="page-heading"><h1>Attendance overview</h1><p>${data.attendedClasses} of ${data.totalClasses} classes attended</p></div><div class="summary-strip">${stat('Overall attendance', `${data.attendancePercent}%`, 'Across your active subjects')}${stat('Classes attended', data.attendedClasses, 'Present records')}${stat('Total classes', data.totalClasses, 'Recorded sessions')}</div><article class="card"><div class="card-head"><h2>Subject attendance</h2></div><div id="attendance-subjects" class="card-body attendance-list"></div></article>`;
       renderAttendance(data);
     } else if (page === 'assignments') {
       const rows = await request('/assignments');
+      if (version !== viewVersion) return;
       target.innerHTML = `<div class="page-heading"><h1>Assignments</h1><p>Review your course work and due dates.</p></div><div class="assignment-grid" id="assignment-rows"></div>`;
       renderAssignments(rows, '#assignment-rows', true);
     } else if (page === 'timetable') {
       const rows = await request('/timetable');
+      if (version !== viewVersion) return;
       target.innerHTML = `<div class="page-heading"><h1>Weekly timetable</h1><p>Your scheduled classes by day and time.</p></div><article class="card"><div class="card-body compact-list" id="timetable-rows"></div></article>`;
       renderTimetable(rows);
     } else if (page === 'events') {
       const rows = await request('/events');
+      if (version !== viewVersion) return;
       target.innerHTML = `<div class="page-heading"><h1>Campus events</h1><p>Explore upcoming activities and manage your registrations.</p></div><div class="event-grid" id="event-cards"></div>`;
       renderEvents(rows);
     } else if (page === 'announcements') {
       const rows = await request('/announcements');
+      if (version !== viewVersion) return;
       target.innerHTML = `<div class="page-heading"><h1>Announcements</h1><p>Important notices from your campus.</p></div><article class="card"><div class="notice-list" id="notice-list"></div></article>`;
       renderAnnouncements(rows);
     } else if (page === 'profile') {
       profile = await request('/profile');
+      if (version !== viewVersion) return;
       renderProfile(profile);
     } else {
       renderSettings();
@@ -466,6 +482,7 @@
       <article class="card"><div class="settings-list">
         <label class="setting-row"><span><b>Compact dashboard</b><small>Use a tighter layout on this device.</small></span><input class="switch" type="checkbox" data-setting="compact"></label>
         <label class="setting-row"><span><b>Show welcome message</b><small>Display your name at the top of the dashboard.</small></span><input class="switch" type="checkbox" data-setting="welcome" checked></label>
+        <div class="setting-row"><span><b>Password</b><small>Update your sign-in password.</small></span><button class="btn btn-secondary" type="button" data-action="change-password">Change password</button></div>
         <div class="setting-row"><span><b>Session</b><small>Your sign-in is secured by an HTTP-only session cookie.</small></span><button class="btn btn-secondary" type="button" data-action="logout">Sign out</button></div>
       </div></article>`;
     for (const input of document.querySelectorAll('[data-setting]')) {
@@ -487,64 +504,119 @@
     if (name === 'welcome') root.classList.toggle('hide-welcome', !enabled);
   }
 
+  const adminNav = [
+    ['overview','Overview','/admin.html','dashboard'],
+    ['students','Students','/admin/students','students'],
+    ['assignments','Assignments','/admin/assignments','work'],
+    ['timetable','Timetable','/admin/timetable','timetable'],
+    ['events','Events','/admin/events','ticket'],
+    ['announcements','Announcements','/admin/announcements','announcements'],
+    ['activity','Activity log','/admin/activity','activity'],
+  ];
+
+  let adminPortal;
+  let adminScript;
+  let viewVersion = 0;
+
+  function adminView() {
+    return adminNav.find(([, , href]) => href === window.location.pathname) || adminNav[0];
+  }
+
+  function ensureAdminScript() {
+    if (window.createAdminPortal) return;
+    if (!adminScript) {
+      adminScript = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = '/js/admin.js';
+        script.onload = resolve;
+        script.onerror = () => {
+          adminScript = null;
+          reject(new Error('Unable to load administration tools. Please refresh the page.'));
+        };
+        document.head.append(script);
+      });
+    }
+    return adminScript;
+  }
+
   async function loadAdminDashboard() {
-    const [overview, students, subjects, submissions, auditLog] = await Promise.all([
-      request('/admin/overview'),
-      request('/admin/students'),
-      request('/admin/subjects'),
-      request('/admin/assignment-submissions'),
-      request('/admin/audit-log'),
-    ]);
-    renderAdmin(overview, students, subjects, submissions, auditLog);
+    const [view, title] = adminView();
+    document.title = title + ' | Smart Campus';
+    const version = viewVersion;
+    const ready = ensureAdminScript();
+    if (ready) await ready;
+    if (version !== viewVersion) return;
+    adminPortal ||= window.createAdminPortal({
+      request, escapeHtml, formatDate, navIcon, content, emptyState, timetableMarkup, showDialog, showMessage,
+    });
+    await adminPortal.load(view);
   }
 
-  function renderAdmin(overview, students, subjects, submissions, auditLog) {
-    const subjectOptions = subjects.map((subject) => `<option value="${escapeHtml(subject.code)}">${escapeHtml(subject.code)} · ${escapeHtml(subject.name)} (${escapeHtml(subject.course)} / ${escapeHtml(subject.semester)})</option>`).join('');
-    const studentOptions = students.map((student) => `<option value="${escapeHtml(student.studentNumber)}">${escapeHtml(student.studentNumber)} · ${escapeHtml(student.name)}</option>`).join('');
-    content().innerHTML = `
-      <div class="welcome-row"><div><h1>Administration overview</h1><p>Manage campus information and review student activity.</p></div><span class="date-label">${formatDate(new Date(), { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</span></div>
-      <div class="stats-grid admin-stats">${stat('Students', overview.studentCount, 'Active student records')}${stat('Active subjects', overview.subjectCount, 'Across campus courses')}${stat('Upcoming events', overview.upcomingEvents.length, 'Published events')}</div>
-      <div class="admin-columns">
-        <section class="card form-card"><div class="card-head"><div><h2>Student directory</h2><p>Search active student profiles.</p></div></div><label for="admin-student-search">Search students</label><input class="input" id="admin-student-search" type="search" placeholder="Name, ID, course, or email"><div class="table-wrap"><table class="data-table"><thead><tr><th>Student</th><th>Course</th><th>Attendance</th></tr></thead><tbody id="admin-students">${studentRows(students)}</tbody></table></div></section>
-        <section class="card form-card"><div class="card-head"><div><h2>Upcoming events</h2><p>Next published campus events.</p></div></div><div class="compact-list">${overview.upcomingEvents.length ? overview.upcomingEvents.map((event) => `<div class="list-row"><div class="list-copy"><b>${escapeHtml(event.title)}</b><small>${formatDate(event.startsAt)} · ${escapeHtml(event.location)}</small></div><span class="badge blue">${escapeHtml(event.eventType)}</span></div>`).join('') : emptyState('No upcoming events.')}</div></section>
-      </div>
-      <section class="card form-card"><div class="card-head"><div><h2>Assignment submissions</h2><p>Review student responses and update submission status.</p></div></div><div class="table-wrap"><table class="data-table"><thead><tr><th>Assignment</th><th>Student</th><th>Due date</th><th>Response</th><th>Status</th><th>Action</th></tr></thead><tbody>${submissionRows(submissions)}</tbody></table></div></section>
-      <section class="card form-card"><div class="card-head"><div><h2>Admin activity</h2><p>Recent successful changes made by administrators.</p></div></div><div class="table-wrap"><table class="data-table"><thead><tr><th>When</th><th>Administrator</th><th>Action</th><th>Resource</th><th>Result</th></tr></thead><tbody>${auditRows(auditLog)}</tbody></table></div></section>
-      <div class="admin-columns">
-        <form class="card form-card" data-form="announcement"><div class="card-head"><div><h2>Publish announcement</h2><p>Share an update with students.</p></div></div><div class="field"><label for="notice-title">Title</label><input class="input" id="notice-title" name="title" required minlength="3"></div><div class="field"><label for="notice-category">Category</label><input class="input" id="notice-category" name="category" required value="Academic"></div><div class="field"><label for="notice-body">Message</label><textarea class="input" id="notice-body" name="body" rows="3" required></textarea></div><button class="btn btn-primary" type="submit">Publish announcement</button></form>
-        <form class="card form-card" data-form="event"><div class="card-head"><div><h2>Create campus event</h2><p>Publish an upcoming activity.</p></div></div><div class="field"><label>Title</label><input class="input" name="title" required minlength="3"></div><div class="field"><label>Event type</label><input class="input" name="eventType" required value="Campus"></div><div class="field"><label>Description</label><textarea class="input" name="description" rows="2" required></textarea></div><div class="field"><label>Starts at</label><input class="input" name="startsAt" type="datetime-local" required></div><div class="field"><label>Location</label><input class="input" name="location" required></div><button class="btn btn-primary" type="submit">Create event</button></form>
-        <form class="card form-card" data-form="assignment"><div class="card-head"><div><h2>Create assignment</h2><p>Assign work to a course subject.</p></div></div><div class="field"><label>Subject</label><select name="subjectCode" required>${subjectOptions}</select></div><div class="field"><label>Title</label><input class="input" name="title" required minlength="3"></div><div class="field"><label>Description</label><textarea class="input" name="description" rows="2" required></textarea></div><div class="field"><label>Due at</label><input class="input" name="dueAt" type="datetime-local" required></div><button class="btn btn-primary" type="submit">Create assignment</button></form>
-        <form class="card form-card" data-form="timetable"><div class="card-head"><div><h2>Add timetable entry</h2><p>Schedule a class for a course.</p></div></div><div class="field"><label>Subject</label><select name="subjectCode" required>${subjectOptions}</select></div><div class="field"><label>Weekday</label><select name="dayOfWeek" required><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option></select></div><div class="field"><label>Start time</label><input class="input" name="startTime" type="time" required></div><div class="field"><label>End time</label><input class="input" name="endTime" type="time" required></div><div class="field"><label>Room</label><input class="input" name="room" required></div><div class="field"><label>Class type</label><input class="input" name="classType" value="Lecture" required></div><button class="btn btn-primary" type="submit">Add class</button></form>
-        <form class="card form-card" data-form="attendance"><div class="card-head"><div><h2>Record attendance</h2><p>Update a student's class record.</p></div></div><div class="field"><label>Student</label><select name="studentNumber" required>${studentOptions}</select></div><div class="field"><label>Subject</label><select name="subjectCode" required>${subjectOptions}</select></div><div class="field"><label>Class date</label><input class="input" name="classDate" type="date" required></div><label class="setting-row"><span><b>Present</b></span><input name="attended" type="checkbox" checked></label><button class="btn btn-primary" type="submit">Save attendance</button></form>
-      </div>`;
+  function showDialog(title, description) {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'campus-dialog';
+    dialog.setAttribute('aria-labelledby', 'dialog-heading');
+    dialog.innerHTML = `<div class="form-card">
+      <div class="dialog-heading"><h2 id="dialog-heading">${escapeHtml(title)}</h2>
+        <button type="button" class="icon-button" data-action="close-dialog" aria-label="Close">${navIcon('close')}</button>
+      </div><p class="dialog-copy">${escapeHtml(description)}</p><form></form></div>`;
+    document.body.append(dialog);
+    dialog.addEventListener('close', () => dialog.remove(), { once: true });
+    dialog.showModal();
+    return dialog;
   }
 
-  function submissionRows(submissions) {
-    if (!submissions.length) return '<tr><td colspan="6">No assignment submissions to review.</td></tr>';
-    return submissions.map((submission) => `
-      <tr data-submission-row>
-        <td><b>${escapeHtml(submission.assignmentTitle)}</b><br><span class="muted">${escapeHtml(submission.subjectCode)} · ${escapeHtml(submission.subjectName)}</span></td>
-        <td><b>${escapeHtml(submission.studentName)}</b><br><span class="muted">${escapeHtml(submission.studentNumber)}</span></td>
-        <td>${formatDate(submission.dueAt)}</td>
-        <td>${submission.submissionText ? `<details><summary>View response</summary><p>${escapeHtml(submission.submissionText)}</p></details>` : '<span class="muted">No response yet</span>'}</td>
-        <td><select aria-label="Status for ${escapeHtml(submission.assignmentTitle)} - ${escapeHtml(submission.studentName)}">
-          <option value="pending"${submission.status === 'pending' ? ' selected' : ''}>Pending</option>
-          <option value="in_progress"${submission.status === 'in_progress' ? ' selected' : ''}>In progress</option>
-          <option value="submitted"${submission.status === 'submitted' ? ' selected' : ''}>Submitted</option>
-        </select></td>
-        <td><button class="btn btn-secondary" type="button" data-action="assignment-status-save" data-assignment-id="${escapeHtml(submission.assignmentId)}" data-student-number="${escapeHtml(submission.studentNumber)}">Save status</button></td>
-      </tr>`).join('');
+  function passwordDialog() {
+    if (document.querySelector('.menu-open')) toggleMenu();
+    const dialog = showDialog('Change password', 'Use 8–12 characters with uppercase and lowercase letters, a number, and a special character. No spaces.');
+    const form = dialog.querySelector('form');
+    form.dataset.form = 'password-change';
+    form.innerHTML = `<label class="field">Current password<input class="input" type="password" autocomplete="current-password" name="currentPassword" required></label>
+      <label class="field">New password<input class="input" type="password" autocomplete="new-password" name="newPassword" minlength="8" maxlength="12" required></label>
+      <label class="field">Confirm password<input class="input" type="password" autocomplete="new-password" name="confirmation" minlength="8" maxlength="12" required></label>
+      <p class="dialog-copy">Changing your password signs you out on all devices.</p>
+      <p role="alert" class="app-message error" hidden></p>
+      <button class="btn btn-primary" type="submit">Change password</button>`;
+    form.querySelector('input').focus();
   }
 
-  function auditRows(entries) {
-    if (!entries.length) return '<tr><td colspan="5">No administrator changes recorded yet.</td></tr>';
-    return entries.map((entry) => `<tr><td>${formatDate(entry.createdAt, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</td><td>${escapeHtml(entry.actorEmail || 'Deleted account')}</td><td>${escapeHtml(entry.action)}</td><td>${escapeHtml(entry.resource)}</td><td>${escapeHtml(entry.statusCode)}</td></tr>`).join('');
+  // Keep the shell mounted. A response from an earlier page cannot replace the latest one.
+  async function navigate(href, push) {
+    const isAdmin = currentUser?.role === 'admin';
+    const route = (isAdmin ? adminNav : navItems).find(([, , path]) => path === href);
+    if (!route) { window.location.reload(); return; }
+    const version = ++viewVersion;
+    if (push) window.history.pushState(null, '', href);
+    document.querySelector('.campus-dialog')?.close();
+    if (document.querySelector('.menu-open')) toggleMenu();
+    window.SmartCampusFlowField?.unmount();
+    page = isAdmin ? 'admin' : route[0];
+    document.body.dataset.page = page;
+    document.title = route[1] + ' | Smart Campus';
+    document.querySelector('.page-title').textContent = isAdmin ? 'Admin portal' : page === 'dashboard' ? 'Student dashboard' : 'Student portal';
+    for (const link of document.querySelectorAll('.nav-link[href]')) {
+      const active = link.getAttribute('href') === href;
+      link.classList.toggle('active', active);
+      if (active) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    }
+    document.querySelector('#app-message').hidden = true;
+    content().innerHTML = '<div class="page-loading" role="status">Loading ' + escapeHtml(route[1].toLowerCase()) + '…</div>';
+    window.scrollTo(0,0);
+    try {
+      if (isAdmin) await loadAdminDashboard();
+      else await loadStudentPage();
+      if (version === viewVersion) content().focus({ preventScroll: true });
+    } catch (error) {
+      if (version !== viewVersion) return;
+      if (/authentication required/i.test(error.message)) return window.location.replace('/login.html');
+      content().innerHTML = `<div class="page-heading"><h1>Could not load this page</h1><p>${escapeHtml(error.message)}</p><a class="btn btn-secondary" href="${href}">Try again</a></div>`;
+    }
   }
 
-  function studentRows(students) {
-    if (!students.length) return '<tr><td colspan="3">No students found.</td></tr>';
-    return students.map((student) => `<tr><td><b>${escapeHtml(student.name)}</b><br><span class="muted">${escapeHtml(student.studentNumber)} · ${escapeHtml(student.email)}</span></td><td>${escapeHtml(student.course)}<br><span class="muted">${escapeHtml(student.semester)}</span></td><td>${escapeHtml(student.attendancePercent)}%</td></tr>`).join('');
-  }
+  window.addEventListener('popstate', () => {
+    if (currentUser) void navigate(window.location.pathname, false);
+  });
 
   function formValue(form, name) {
     return form.elements.namedItem(name);
@@ -630,7 +702,7 @@
       try {
         const saved = await request('/profile', { method: 'PATCH', body: JSON.stringify(payload) });
         currentUser.student = { ...currentUser.student, ...saved };
-        renderProfile(saved, 'Profile saved.');
+        if (page === 'profile') renderProfile(saved, 'Profile saved.');
       } catch (failure) {
         showMessage(failure.message);
       }
@@ -655,7 +727,19 @@
       }
       return;
     }
+    const modal = form.closest?.('dialog');
+    const submit = form.querySelector?.('[type="submit"]');
+    if (submit?.disabled) return;
+    if (submit) submit.disabled = true;
+    const sourceView = viewVersion;
     try {
+      if (type === 'password-change') {
+        const { currentPassword, newPassword, confirmation } = formData(form, ['currentPassword','newPassword','confirmation']);
+        if (newPassword !== confirmation) throw new Error('The new passwords do not match.');
+        await request('/auth/password', { method: 'POST', body: JSON.stringify({ currentPassword, newPassword }) });
+        window.location.replace('/login.html');
+        return;
+      }
       if (type === 'announcement') {
         await request('/announcements', { method: 'POST', body: JSON.stringify(formData(form, ['title', 'body', 'category'])) });
       } else if (type === 'event') {
@@ -674,20 +758,40 @@
         values.attended = Boolean(formValue(form, 'attended').checked);
         await request('/attendance/records', { method: 'POST', body: JSON.stringify(values) });
       }
-      showMessage('Changes saved successfully.', 'success');
+      modal?.close();
       form.reset();
-      if (type === 'event' || type === 'announcement' || type === 'assignment' || type === 'timetable' || type === 'attendance') {
-        await loadAdminDashboard();
+      if (sourceView !== viewVersion) return;
+      showMessage('Changes saved successfully.', 'success');
+      if (page === 'admin') {
+        try { await loadAdminDashboard(); }
+        catch { showMessage('Saved. Refresh this page to see the latest information.'); }
       }
     } catch (failure) {
-      showMessage(failure.message);
+      const error = modal?.querySelector('[role="alert"]');
+      if (error && modal.open) {
+        error.textContent = failure.message;
+        error.hidden = false;
+      } else showMessage(failure.message);
+    } finally {
+      if (submit) submit.disabled = false;
     }
   }
 
   async function handleClick(event) {
+    if (currentUser && !event.defaultPrevented && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && !event.button) {
+      const anchor = event.target.closest('a[href]');
+      const href = anchor?.getAttribute?.('href');
+      if (href && !anchor.target && (page === 'admin' ? adminNav : navItems).some(item => item[2] === href)) {
+        event.preventDefault();
+        return navigate(href, true);
+      }
+    }
     const button = event.target.closest('[data-action]');
     if (!button) return;
     const action = button.dataset.action;
+    if (action === 'change-password') return passwordDialog();
+    if (action === 'close-dialog') return button.closest('dialog').close();
+    if (action === 'admin-create') return adminPortal.open(button.dataset.kind);
     if (action === 'password') {
       const input = document.getElementById('login-password');
       const reveal = input.type === 'password';
@@ -713,6 +817,7 @@
           method: 'PUT',
           body: JSON.stringify({ studentNumber: button.dataset.studentNumber, status }),
         });
+        if (adminView()[0] !== 'assignments') return;
         await loadAdminDashboard();
         showMessage('Assignment status saved successfully.', 'success');
       } catch (failure) {
@@ -800,15 +905,8 @@
     }
   }
 
-  async function handleSearch(event) {
-    if (event.target.id !== 'admin-student-search') return;
-    try {
-      const students = await request(`/admin/students?search=${encodeURIComponent(event.target.value)}`);
-      const rows = document.querySelector('#admin-students');
-      if (rows) rows.innerHTML = studentRows(students);
-    } catch (failure) {
-      showMessage(failure.message);
-    }
+  function handleSearch(event) {
+    if (page === 'admin') adminPortal?.filter(event.target);
   }
 
   function updateThemeButtons() {
