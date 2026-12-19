@@ -98,7 +98,7 @@ router.post('/', requireAuth, requireRole('admin'), async (req, res) => {
 });
 
 router.put('/:id/status', requireAuth, requireRole('admin'), async (req, res) => {
-  // Submission status is an administrative operation; the student assignment view is read-only.
+  // Only admins may change status directly. Students submit through the separate response route.
   const id = Number(req.params.id);
   if (!Number.isSafeInteger(id) || id < 1) {
     throw new HttpError(400, 'Assignment ID must be a positive integer.');
@@ -117,13 +117,14 @@ router.put('/:id/status', requireAuth, requireRole('admin'), async (req, res) =>
     throw new HttpError(404, 'Assignment not found.');
   }
 
-  const [result] = await pool.execute(
+  // Reuse the calculated timestamp on update to avoid a second comparison against the status enum.
+  await pool.execute(
     `INSERT INTO assignment_submissions (assignment_id, student_id, status, submitted_at)
-     SELECT id, ?, ?, IF(? = 'submitted', UTC_TIMESTAMP(), NULL)
+     SELECT id, ?, ?, IF(?, UTC_TIMESTAMP(), NULL)
      FROM assignments WHERE id = ?
      ON DUPLICATE KEY UPDATE status = VALUES(status),
-       submitted_at = IF(VALUES(status) = 'submitted', UTC_TIMESTAMP(), NULL)`,
-    [existing[0].studentId, status, status, id],
+       submitted_at = VALUES(submitted_at)`,
+    [existing[0].studentId, status, status === 'submitted', id],
   );
 
   res.json({ data: { id, studentNumber, status } });
