@@ -122,8 +122,10 @@ const fakePool = {
       return [[]];
     }
 
-    if (sql === 'SELECT COUNT(*) AS count FROM students') return [[{ count: 2 }]];
-    if (sql.includes('SELECT COUNT(*) AS count FROM subjects')) return [[{ count: 4 }]];
+    if (sql.includes('AS assignments,') && sql.includes('AS events')) {
+      return [[{ students: 2, subjects: 4, assignments: 3, events: 9 }]];
+    }
+    if (sql.includes('SELECT password_hash FROM users')) return [[{ password_hash: testPasswordHash }]];
     if (sql.includes('FROM campus_events') && sql.includes('LIMIT 5')) return [[{ id: 1, title: 'TechNova', eventType: 'Technology', startsAt: '2026-10-29T10:00:00', location: 'Auditorium' }]];
     if (sql.includes('FROM students s') && sql.includes('GROUP BY s.id')) {
       return [[{ id: profile.id, studentNumber: profile.studentNumber, name: profile.name, course: profile.course, semester: profile.semester, phone: profile.phone, email: profile.email, totalClasses: 10, attendedClasses: 9, attendancePercent: 90 }]];
@@ -251,7 +253,15 @@ const fakePool = {
       async rollback() {},
       release() {},
       async execute(sql, params) {
-        if (sql.startsWith('UPDATE users')) {
+        if (sql.startsWith('UPDATE users SET password_hash')) {
+          assert.equal(params[1], adminUser.id);
+          assert.equal(await bcrypt.compare('Valid3!New', params[0]), true);
+          return [{ affectedRows: 1 }];
+        }
+        if (sql.startsWith('DELETE FROM user_sessions WHERE user_id')) {
+          for (const [key,id] of sessions) if (id === params[0]) sessions.delete(key);
+        }
+        if (sql.startsWith('UPDATE users SET email')) {
           const account = params[1] === secondStudentUser.id ? secondProfile : profile;
           account.email = params[0];
         }
@@ -601,6 +611,8 @@ test('updates profiles and allows admin resource creation', async () => {
   assert.equal(adminOverview.status, 200);
   const overview = (await adminOverview.json()).data;
   assert.equal(overview.studentCount, 2);
+  assert.equal(overview.eventCount, 9);
+  assert.equal(overview.assignmentCount, 3);
   assert.equal(overview.subjectCount, 4);
   assert.equal(overview.upcomingEvents.length, 1);
 
@@ -690,4 +702,30 @@ test('rejects mutation requests with a different origin', async () => {
     method: 'POST', headers: { Origin: 'https://untrusted.example' },
   }, studentCookie);
   assert.equal(response.status, 403);
+});
+
+test('each administration page checks the session and the admin role', async () => {
+  const admin = await signIn(adminUser.email);
+  const student = await signIn(studentUser.email);
+  for (const section of ['students', 'assignments', 'timetable', 'events', 'announcements', 'activity']) {
+    const path = '/admin/' + section;
+    assert.equal((await request(path)).status, 401);
+    assert.equal((await request(path, {}, student)).status, 403);
+    const response = await request(path, {}, admin);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('cache-control'), /no-store/);
+  }
+});
+
+test('password changes verify the old password and revoke every active session', async () => {
+  const first = await signIn(adminUser.email);
+  const second = await signIn(adminUser.email);
+  const change = (currentPassword, newPassword, cookie) => request('/api/auth/password', {
+    method: 'POST', body: JSON.stringify({ currentPassword, newPassword }),
+  }, cookie);
+  assert.equal((await change('old','Valid3!New')).status, 401);
+  assert.equal((await change('old','Valid3!New',first)).status, 403);
+  assert.equal((await change('correct-password-123','Invalid23',first)).status, 400);
+  assert.equal((await change('correct-password-123','Valid3!New',first)).status, 200);
+  for (const cookie of [first,second]) assert.equal((await request('/api/auth/me', {}, cookie)).status, 401);
 });

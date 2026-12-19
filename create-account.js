@@ -3,6 +3,7 @@ const { stdin, stdout } = require('node:process');
 const bcrypt = require('bcryptjs');
 const { z } = require('zod');
 const { validate } = require('./errors');
+const { newPassword, passwordHelp } = require('./password-policy');
 const { persistAccount } = require('./account-persistence');
 
 function option(name) {
@@ -77,8 +78,7 @@ function safeErrorMessage(error) {
 
   const safeMessages = new Set([
     'Role must be either admin or student.',
-    'Choose a password with at least 12 characters.',
-    'Choose a password no longer than 72 UTF-8 bytes.',
+    passwordHelp,
     'Input ended before account creation was complete.',
   ]);
 
@@ -110,15 +110,10 @@ async function main() {
     }
 
     const input = validate(accountSchemaFor(role), account);
-    stdout.write('Password input is visible in this terminal. Choose at least 12 characters.\n');
+    stdout.write(`Password input is visible in this terminal. ${passwordHelp}\n`);
     const password = await ask(prompt, 'Password: ');
 
-    if (password.length < 12) {
-      throw new Error('Choose a password with at least 12 characters.');
-    }
-    if (Buffer.byteLength(password, 'utf8') > 72) {
-      throw new Error('Choose a password no longer than 72 UTF-8 bytes.');
-    }
+    if (!newPassword.safeParse(password).success) throw new Error(passwordHelp);
 
     const passwordHash = await bcrypt.hash(password, config.BCRYPT_ROUNDS);
     await persistAccount(pool, role, input, passwordHash);

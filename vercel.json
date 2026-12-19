@@ -13,6 +13,10 @@
       "use": "@vercel/static"
     },
     {
+      "src": "js/admin.js",
+      "use": "@vercel/static"
+    },
+    {
       "src": "js/app.js",
       "use": "@vercel/static"
     },
@@ -314,6 +318,18 @@
         "X-Content-Type-Options": "nosniff"
       },
       "dest": "/js/flow-field.js"
+    },
+    {
+      "src": "^/js/admin\\.js$",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "headers": {
+        "Cache-Control": "public, max-age=0, s-maxage=86400",
+        "X-Content-Type-Options": "nosniff"
+      },
+      "dest": "/js/admin.js"
     },
     {
       "src": "/api/(.*)",

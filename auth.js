@@ -7,7 +7,9 @@ const pool = require('./db');
 const config = require('./config');
 const { HttpError, validate } = require('./errors');
 
+const { newPassword, passwordHelp } = require('./password-policy');
 const router = express.Router();
+// Keep existing credentials usable until their owner changes the password.
 const loginSchema = z.object({
   identity: z.string().trim().min(1).max(254),
   password: z.string().min(1).max(200),
@@ -129,6 +131,36 @@ router.post('/login', async (req, res) => {
   res.set('Server-Timing', `lookup;dur=${timings.lookupMs}, password;dur=${timings.passwordMs}, session;dur=${timings.sessionMs}, total;dur=${timings.totalMs}`);
   console.info('login_timing', timings);
   res.json({ data: publicUser(user) });
+});
+
+router.post('/password', requireAuth, async (req, res) => {
+  const parsed = z.object({ currentPassword: z.string().min(1).max(200), newPassword }).safeParse(req.body);
+  if (!parsed.success) throw new HttpError(400, passwordHelp);
+  const { currentPassword, newPassword: replacement } = parsed.data;
+  const [[user]] = await pool.execute('SELECT password_hash FROM users WHERE id = ? AND is_active = TRUE', [req.user.id]);
+  if (!user || !(await bcrypt.compare(currentPassword, user.password_hash))) {
+    throw new HttpError(403, 'The current password is incorrect.');
+  }
+  if (currentPassword === replacement) throw new HttpError(400, 'Choose a different password.');
+  const hash = await bcrypt.hash(replacement, config.BCRYPT_ROUNDS);
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    const [result] = await connection.execute(
+      'UPDATE users SET password_hash = ? WHERE id = ? AND BINARY password_hash = ? AND is_active = TRUE',
+      [hash, req.user.id, user.password_hash],
+    );
+    if (result.affectedRows !== 1) throw new HttpError(409, 'Account changed. Sign in again.');
+    await connection.execute('DELETE FROM user_sessions WHERE user_id = ?', [req.user.id]);
+    await connection.commit();
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+  clearSessionCookie(res, config.NODE_ENV === 'production');
+  res.json({ data: { success: true } });
 });
 
 router.post('/logout', async (req, res) => {
