@@ -215,6 +215,7 @@ const fakePool = {
       return [[{ studentId: student.id, subjectId: student.id === secondProfile.id ? 2 : 1 }]];
     }
     if (sql.includes('INSERT INTO assignment_submissions')) {
+      if (sql.includes('SELECT id,')) assert.equal(params[2], params[1] === 'submitted');
       submissionStatuses.set(`${params[0]}:${params[3]}`, params[1]);
       return [{ affectedRows: 1 }];
     }
@@ -563,12 +564,17 @@ test('updates profiles and allows admin resource creation', async () => {
     studentNumber: profile.studentNumber,
     status: 'submitted',
   });
+  const afterSubmission = await request('/api/assignments', {}, studentCookie);
+  assert.equal((await afterSubmission.json()).data[0].status, 'Submitted');
+
   const updateSubmissionStatus = await request('/api/assignments/1/status', {
     method: 'PUT',
     body: JSON.stringify({ studentNumber: profile.studentNumber, status: 'in_progress' }),
   }, adminCookie);
   assert.equal(updateSubmissionStatus.status, 200);
   assert.equal((await updateSubmissionStatus.json()).data.status, 'in_progress');
+  const updatedDashboard = await request('/api/dashboard', {}, studentCookie);
+  assert.equal((await updatedDashboard.json()).data.overview.assignments[0].status, 'In progress');
 
   const createTimetableEntry = await request('/api/timetable', {
     method: 'POST',

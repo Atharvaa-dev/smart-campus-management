@@ -38,6 +38,7 @@ function createFrontend(page, fetchMock, apiBaseUrl = '/api') {
     return elements.get(selector);
   };
   const document = {
+    documentElement: createElement(),
     body: { dataset: { page } },
     querySelector: select,
     querySelectorAll: () => [],
@@ -51,6 +52,9 @@ function createFrontend(page, fetchMock, apiBaseUrl = '/api') {
   const location = { replacedWith: '', replace(value) { this.replacedWith = value; } };
   const window = {
     innerWidth: 1200,
+    matchMedia: () => ({ addEventListener() {} }),
+    addEventListener() {},
+    history: { replaceState(_data, _title, path) { location.replacedWith = path; } },
     location,
     SMART_CAMPUS_CONFIG: { apiBaseUrl },
     clearTimeout() {},
@@ -58,6 +62,7 @@ function createFrontend(page, fetchMock, apiBaseUrl = '/api') {
   };
   const context = {
     document,
+    TypeError,
     localStorage,
     window,
     location,
@@ -84,13 +89,13 @@ test('uses the shared local Express API base URL for frontend requests', async (
   }, apiBaseUrl);
   await flush();
 
-  assert.equal(calls[0].url, 'http://localhost:3000/api/auth/me');
+  assert.equal(calls[0].url, 'http://localhost:3000/api/dashboard');
   assert.equal(calls[0].options.credentials, 'include');
   assert.equal(calls[0].options.cache, 'no-store');
 });
 
 function response(data, status = 200) {
-  return { ok: status >= 200 && status < 300, status, async json() { return { data }; } };
+  return { headers: { get: () => null }, ok: status >= 200 && status < 300, status, async json() { return { data }; } };
 }
 
 async function flush() {
@@ -101,24 +106,24 @@ test('renders API-backed dashboard content and uses authenticated API endpoints'
   const calls = [];
   const fetchMock = async (url) => {
     calls.push(url);
-    const responses = {
-      '/api/auth/me': { role: 'student', email: 'aarav@example.test', student: { name: 'Aarav Sharma', course: 'B.Tech Computer Science', semester: 'Semester 4' } },
-      '/api/announcements': [
+    assert.equal(url, '/api/dashboard');
+    const overview = {
+      announcements: [
         { id: 1, title: 'Exam schedule', body: 'Schedule published', category: 'Academic', publishedAt: 'Oct 21, 2026', isRead: false },
         { id: 2, title: 'Library hours', body: 'Extended hours', category: 'Campus', publishedAt: 'Oct 20, 2026', isRead: true },
       ],
-      '/api/attendance': { attendancePercent: 85, attendedClasses: 17, totalClasses: 20, subjects: [{ code: 'CS204', name: 'Data Structures', attendancePercent: 85, attendedClasses: 17, totalClasses: 20 }] },
-      '/api/assignments': [
+      attendance: { attendancePercent: 85, attendedClasses: 17, totalClasses: 20, subjects: [{ code: 'CS204', name: 'Data Structures', attendancePercent: 85, attendedClasses: 17, totalClasses: 20 }] },
+      assignments: [
         { id: 1, title: 'Tree assignment from API', subject: 'Data Structures', dueAt: '2026-10-24T23:59:00', status: 'Pending' },
         { id: 2, title: 'Submitted assignment', subject: 'Database Systems', dueAt: '2026-10-20T23:59:00', status: 'Submitted' },
       ],
-      '/api/events': [
+      events: [
         { id: 1, title: 'TechNova from API', description: 'Campus demos', eventType: 'Technology', startsAt: '2026-10-29T10:00:00', location: 'Auditorium', registered: false },
         { id: 2, title: 'Cultural Night from API', description: 'Campus arts', eventType: 'Campus life', startsAt: '2026-11-02T18:00:00', location: 'Quadrangle', registered: true },
       ],
-      '/api/timetable': [{ id: 1, subject: 'Data Structures', dayOfWeek: 1, startTime: '09:00', endTime: '10:00', room: 'A-204', classType: 'Lecture' }],
+      timetable: [{ id: 1, subject: 'Data Structures', dayOfWeek: 1, startTime: '09:00', endTime: '10:00', room: 'A-204', classType: 'Lecture' }],
     };
-    return response(responses[url]);
+    return response({ user: { role: 'student', email: 'aarav@example.test', student: { name: 'Aarav Sharma', course: 'B.Tech Computer Science', semester: 'Semester 4' } }, overview });
   };
 
   const frontend = createFrontend('dashboard', fetchMock);
@@ -129,20 +134,20 @@ test('renders API-backed dashboard content and uses authenticated API endpoints'
   assert.match(frontend.select('#page-content').innerHTML, /class="stat-value">2<\/div><div class="stat-meta">For your course and semester/);
   assert.match(frontend.select('#page-content').innerHTML, /class="stat-value">2<\/div><div class="stat-meta">Registration is open/);
   assert.match(frontend.select('#page-content').innerHTML, /class="stat-value">1<\/div><div class="stat-meta">Unread campus notices/);
-  assert(calls.includes('/api/attendance'));
+  assert.deepEqual(calls, ['/api/dashboard']);
 });
 
 test('shows data empty states for successful empty dashboard responses', async () => {
   const fetchMock = async (url) => {
-    const responses = {
-      '/api/auth/me': { role: 'student', email: 'gojo@example.test', student: { name: 'Gojo Sataro', course: 'B.Tech Computer Science', semester: 'Semester 4' } },
-      '/api/announcements': [],
-      '/api/attendance': { attendancePercent: 0, attendedClasses: 0, totalClasses: 0, subjects: [] },
-      '/api/assignments': [],
-      '/api/events': [],
-      '/api/timetable': [],
+    assert.equal(url, '/api/dashboard');
+    const overview = {
+      announcements: [],
+      attendance: { attendancePercent: 0, attendedClasses: 0, totalClasses: 0, subjects: [] },
+      assignments: [],
+      events: [],
+      timetable: [],
     };
-    return response(responses[url]);
+    return response({ user: { role: 'student', email: 'gojo@example.test', student: { name: 'Gojo Sataro', course: 'B.Tech Computer Science', semester: 'Semester 4' } }, overview });
   };
 
   const frontend = createFrontend('dashboard', fetchMock);
@@ -161,24 +166,27 @@ test('refreshes dashboard attendance from the backend on demand', async () => {
   let attendancePercent = 90;
   const fetchMock = async (url, options) => {
     calls.push({ url, options });
-    if (url === '/api/auth/me') return response({ role: 'student', email: 'aarav@example.test', student: { name: 'Aarav Sharma', course: 'B.Tech Computer Science', semester: 'Semester 4' } });
-    if (url === '/api/announcements') return response([]);
-    if (url === '/api/attendance') return response({ attendancePercent, attendedClasses: attendancePercent === 90 ? 9 : 19, totalClasses: 20, subjects: [] });
-    if (url === '/api/assignments' || url === '/api/events' || url === '/api/timetable') return response([]);
-    throw new Error(`Unexpected test fetch: ${url}`);
+    assert.equal(url, '/api/dashboard');
+    return response({
+      user: { role: 'student', email: 'aarav@example.test', student: { name: 'Aarav Sharma', course: 'B.Tech Computer Science', semester: 'Semester 4' } },
+      overview: {
+        announcements: [], assignments: [], events: [], timetable: [],
+        attendance: { attendancePercent, attendedClasses: attendancePercent === 90 ? 18 : 19, totalClasses: 20, subjects: [] },
+      },
+    });
   };
 
   const frontend = createFrontend('dashboard', fetchMock);
   await flush();
   assert.match(frontend.select('#page-content').innerHTML, /class="stat-value">90%/);
-  assert.equal(calls.filter((call) => call.url === '/api/attendance').length, 1);
+  assert.equal(calls.filter((call) => call.url === '/api/dashboard').length, 1);
 
   attendancePercent = 95;
   const refreshButton = { dataset: { action: 'dashboard-refresh' }, disabled: false, textContent: 'Refresh dashboard' };
   await frontend.listeners.get('click')({ target: { closest: () => refreshButton } });
 
-  assert.equal(calls.filter((call) => call.url === '/api/attendance').length, 2);
-  assert(calls.filter((call) => call.url === '/api/attendance').every((call) => call.options.cache === 'no-store'));
+  assert.equal(calls.filter((call) => call.url === '/api/dashboard').length, 2);
+  assert(calls.filter((call) => call.url === '/api/dashboard').every((call) => call.options.cache === 'no-store'));
   assert.match(frontend.select('#page-content').innerHTML, /class="stat-value">95%/);
 });
 
@@ -186,7 +194,9 @@ test('validates login fields and submits valid credentials to the API', async ()
   const calls = [];
   const frontend = createFrontend('login', async (url, options) => {
     calls.push({ url, options });
-    return response({ id: 2, role: 'student' });
+    const user = { id: 2, role: 'student', student: { name: 'Test student' } };
+    if (url === '/api/dashboard') return response({ user, overview: { announcements: [], attendance: { subjects: [] }, assignments: [], events: [], timetable: [] } });
+    return response(user);
   });
   const submit = frontend.listeners.get('submit');
   let prevented = false;
@@ -194,20 +204,20 @@ test('validates login fields and submits valid credentials to the API', async ()
   const form = {
     id: 'login-form',
     querySelector: () => submitButton,
-    elements: { namedItem: (name) => ({ identity: { value: 'STU-2024-0187' }, password: { value: '' } })[name] },
+    elements: { namedItem: (name) => ({ identity: { value: 'STU-2024-0187' }, password: { value: '', focus() {} } })[name] },
   };
 
   await submit({ target: form, preventDefault() { prevented = true; } });
   assert(prevented);
   assert.equal(calls.length, 0);
-  assert.match(frontend.select('#login-error').textContent, /enter your student ID or email and password/i);
+  assert.match(frontend.select('#login-error').textContent, /enter your password/i);
 
   form.elements.namedItem = (name) => ({ identity: { value: 'STU-2024-0187' }, password: { value: 'legacy-pass' } })[name];
   await submit({ target: form, preventDefault() {} });
   assert.equal(calls[0].url, '/api/auth/login');
   assert.equal(JSON.parse(calls[0].options.body).identity, 'STU-2024-0187');
   assert.equal(JSON.parse(calls[0].options.body).password, 'legacy-pass');
-  assert.equal(frontend.location.replacedWith, 'index.html');
+  assert.equal(frontend.location.replacedWith, '/index.html');
   assert.match(frontend.select('#login-error').textContent, /sign in successful/i);
   assert.equal(submitButton.disabled, true);
   assert.equal(submitButton.textContent, 'Signed in');
@@ -223,7 +233,7 @@ test('renders the redesigned login page with the existing accessible sign-in fie
   assert.match(login, /id="login-id"/);
   assert.match(login, /id="login-password"/);
   assert.match(login, /id="login-error"/);
-  assert.match(login, /SMART CAMPUS PORTAL/);
+  assert.match(login, /Sign in to your campus account/);
 });
 
 test('renders the admin dashboard from role-protected API data', async () => {
@@ -234,6 +244,7 @@ test('renders the admin dashboard from role-protected API data', async () => {
       '/api/auth/me': { role: 'admin', email: 'admin@example.test', student: null },
       '/api/admin/overview': { studentCount: 4, subjectCount: 7, upcomingEvents: [] },
       '/api/admin/students': [{ studentNumber: 'STU-1', name: 'Directory Student', course: 'Computer Science', semester: 'Semester 1', email: 'student@example.test', attendancePercent: 80 }],
+      '/api/admin/audit-log': [],
       '/api/admin/subjects': [{ code: 'CS101', name: 'Foundations', course: 'Computer Science', semester: 'Semester 1' }],
       '/api/admin/assignment-submissions': [{ assignmentId: 2, assignmentTitle: 'Midterm <project>', subjectCode: 'CS101', subjectName: 'Foundations', studentNumber: 'STU-1', studentName: 'Directory Student', dueAt: '2026-11-01T12:00:00', status: 'pending' }],
     };
@@ -246,6 +257,7 @@ test('renders the admin dashboard from role-protected API data', async () => {
   assert(calls.includes('/api/admin/overview'));
   assert(calls.includes('/api/admin/students'));
   assert(calls.includes('/api/admin/subjects'));
+  assert(calls.includes('/api/admin/audit-log'));
   assert(calls.includes('/api/admin/assignment-submissions'));
   assert.match(dashboard, /Directory Student/);
   assert.match(dashboard, /Assignment submissions/);
@@ -257,6 +269,47 @@ test('renders the admin dashboard from role-protected API data', async () => {
   assert.match(dashboard, /Record attendance/);
 });
 
+test('admin publishing forms send the class, notice and event fields and reload the dashboard', async () => {
+  const writes = [];
+  let reloads = 0;
+  const admin = createFrontend('admin', async (url, options) => {
+    if (options.method === 'POST') {
+      writes.push([url, JSON.parse(options.body)]);
+      return response({ id: 1 }, 201);
+    }
+    if (url === '/api/auth/me') return response({ role: 'admin', email: 'admin@example.test' });
+    if (url === '/api/admin/overview') {
+      reloads++;
+      return response({ studentCount: 1, subjectCount: 1, upcomingEvents: [] });
+    }
+    return response([]);
+  });
+  await flush();
+
+  const dueAt = '2030-05-01T10:15';
+  const tasks = [
+    ['assignment', '/api/assignments', { subjectCode: 'CS101', title: 'Lab report', description: 'Discuss the results', dueAt }],
+    ['announcement', '/api/announcements', { title: 'New lab hours', body: 'Open until 5', category: 'Academic' }],
+    ['event', '/api/events', { title: 'Open day', description: 'Meet the team', startsAt: dueAt, location: 'Hall', eventType: 'Campus' }],
+    ['timetable', '/api/timetable', { subjectCode: 'CS101', dayOfWeek: '2', startTime: '10:15', endTime: '11:15', room: 'A1', classType: 'Lab' }],
+    ['attendance', '/api/attendance/records', { studentNumber: 'STU-1', subjectCode: 'CS101', classDate: '2030-05-01', attended: true }],
+  ];
+  for (const [type, path, values] of tasks) {
+    const form = {
+      dataset: { form: type }, reportValidity: () => true, reset() {},
+      elements: { namedItem: (name) => ({ value: values[name], checked: values[name] === true }) },
+    };
+    await admin.listeners.get('submit')({ target: form, preventDefault() {} });
+    const expected = { ...values };
+    if (type === 'event') expected.startsAt = new Date(dueAt).toISOString();
+    if (type === 'timetable') expected.dayOfWeek = 2;
+    assert.deepEqual(writes.shift(), [path, expected]);
+    assert.equal(admin.select('#app-message').textContent, 'Changes saved successfully.');
+  }
+  assert.equal(writes.length, 0);
+  assert.equal(reloads, 1 + tasks.length);
+});
+
 test('saves an admin assignment status and refreshes the dashboard with a success message', async () => {
   const calls = [];
   let status = 'pending';
@@ -265,7 +318,7 @@ test('saves an admin assignment status and refreshes the dashboard with a succes
     if (url === '/api/auth/me') return response({ role: 'admin', email: 'admin@example.test', student: null });
     if (url === '/api/admin/overview') return response({ studentCount: 1, subjectCount: 1, upcomingEvents: [] });
     if (url === '/api/admin/students') return response([]);
-    if (url === '/api/admin/subjects') return response([]);
+    if (url === '/api/admin/subjects' || url === '/api/admin/audit-log') return response([]);
     if (url === '/api/admin/assignment-submissions') {
       return response([{ assignmentId: 12, assignmentTitle: 'Project', subjectCode: 'CS101', subjectName: 'Foundations', studentNumber: 'STU-1', studentName: 'Student One', dueAt: '2026-11-01T12:00:00', status }]);
     }
@@ -296,7 +349,11 @@ test('saves an admin assignment status and refreshes the dashboard with a succes
 
 test('shows a loading state while the login request is pending', async () => {
   let resolveRequest;
-  const frontend = createFrontend('login', () => new Promise((resolve) => { resolveRequest = resolve; }));
+  const user = { id: 7, role: 'student', student: { name: 'Test student' } };
+  const frontend = createFrontend('login', async (url) => {
+    if (url === '/api/dashboard') return response({ user, overview: { announcements: [], attendance: { subjects: [] }, assignments: [], events: [], timetable: [] } });
+    return new Promise((resolve) => { resolveRequest = resolve; });
+  });
   const submitButton = createElement();
   const form = {
     id: 'login-form',
@@ -311,15 +368,16 @@ test('shows a loading state while the login request is pending', async () => {
   assert.equal(submitButton.textContent, 'Signing in…');
   assert.equal(submitButton['aria-busy'], 'true');
 
-  resolveRequest(response({ id: 7, role: 'student' }));
+  resolveRequest(response(user));
   await submitPromise;
-  assert.equal(frontend.location.replacedWith, 'index.html');
+  assert.equal(frontend.location.replacedWith, '/index.html');
 });
 
 test('shows invalid-credential and network errors and restores the sign-in button', async () => {
   const invalidCredentials = createFrontend('login', async () => ({
     ok: false,
     status: 401,
+    headers: { get: () => null },
     async json() { return { error: 'The student ID/email or password is incorrect.' }; },
   }));
   const submitButton = createElement();
@@ -341,7 +399,7 @@ test('shows invalid-credential and network errors and restores the sign-in butto
   assert.equal(submitButton.disabled, false);
 });
 
-test('keeps assignment details visible without submission controls and preserves event actions', async () => {
+test('shows assignment details without admin status controls and preserves event actions', async () => {
   let isRegistered = false;
   const calls = [];
   const fetchMock = async (url, options = {}) => {
@@ -360,7 +418,8 @@ test('keeps assignment details visible without submission controls and preserves
   assert.match(assignments.select('#assignment-rows').innerHTML, /Tree assignment/);
   assert.match(assignments.select('#assignment-rows').innerHTML, /Implement tree traversals/);
   assert.match(assignments.select('#assignment-rows').innerHTML, /Data Structures/);
-  assert.match(assignments.select('#assignment-rows').innerHTML, /Oct 24, 2026/);
+  const dueDate = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  assert(assignments.select('#assignment-rows').innerHTML.includes(dueDate.format(new Date('2026-10-24T23:59:00'))));
   assert.doesNotMatch(assignments.select('#page-content').innerHTML, /assignment-filter|>Status<|>Action</);
   assert.doesNotMatch(assignments.select('#page-content').innerHTML, /Mark submitted|Reopen|assignment-status/);
   assert.equal(calls.some((call) => call.url.includes('/api/assignments/') && call.options.method === 'PUT'), false);
@@ -391,7 +450,7 @@ test('saves profile edits and announcement read state through the API', async ()
   const profile = createFrontend('profile', fetchMock);
   await flush();
   const values = {
-    name: 'Updated Student', course: 'B.Tech Computer Science', semester: 'Semester 5',
+    name: 'Updated Student', course: 'B.Tech Computer Science', semester: 'Semester 4',
     email: 'updated@example.test', phone: '+91 90000 00001',
   };
   const form = {
