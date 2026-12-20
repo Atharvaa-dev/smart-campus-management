@@ -1,7 +1,7 @@
 const readline = require('node:readline/promises');
 const { stdin, stdout } = require('node:process');
 const bcrypt = require('bcryptjs');
-const { z } = require('zod');
+const { accountSchemaFor } = require('./account-schema');
 const { validate } = require('./errors');
 const { newPassword, passwordHelp } = require('./password-policy');
 const { persistAccount } = require('./account-persistence');
@@ -31,23 +31,6 @@ async function askMissing(prompt, question, current) {
   return (await ask(prompt, `${question}: `)).trim();
 }
 
-function accountSchemaFor(role) {
-  const commonFields = {
-    email: z.string().trim().email().max(254),
-    name: z.string().trim().min(2).max(120),
-  };
-
-  if (role === 'admin') return z.object(commonFields);
-
-  return z.object({
-    ...commonFields,
-    studentNumber: z.string().trim().min(1).max(32),
-    course: z.string().trim().min(2).max(120),
-    semester: z.string().trim().min(2).max(40),
-    phone: z.string().trim().regex(/^[+0-9() -]{7,32}$/),
-  });
-}
-
 function safeErrorMessage(error) {
   const fieldErrors = error.details?.fieldErrors;
   if (fieldErrors) {
@@ -61,15 +44,15 @@ function safeErrorMessage(error) {
     return 'MySQL rejected the configured application credentials. Check MYSQL_USER and MYSQL_PASSWORD in .env.';
   }
   if (error.code === 'ER_BAD_DB_ERROR') {
-    return 'The configured MySQL database does not exist. Initialize server/database/schema.sql first.';
+    return 'The configured MySQL database does not exist. Initialize schema.sql first.';
   }
   if (error.code === 'ECONNREFUSED') {
     return 'Could not connect to MySQL. Check that the MySQL service is running and MYSQL_HOST/MYSQL_PORT are correct.';
   }
   if (error.code === 'ER_NO_SUCH_TABLE') {
-    return 'A required Smart Campus table is missing. Initialize server/database/schema.sql first.';
+    return 'A required Smart Campus table is missing. Initialize schema.sql first.';
   }
-  if (error.code === 'ER_DUP_ENTRY') {
+  if (error.status === 409 || error.code === 'ER_DUP_ENTRY') {
     return 'That email address or student number is already in use.';
   }
   if (error.code && /^[A-Z0-9_]{1,64}$/.test(error.code)) {

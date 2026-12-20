@@ -729,3 +729,92 @@ test('password changes verify the old password and revoke every active session',
   assert.equal((await change('correct-password-123','Valid3!New',first)).status, 200);
   for (const cookie of [first,second]) assert.equal((await request('/api/auth/me', {}, cookie)).status, 401);
 });
+
+const directoryEntry = {
+  email: 'Directory@Example.test', name: 'Directory Test', studentNumber: 'STU-333',
+  course: 'B.Sc IT', semester: 'Semester 4', phone: '5550123',
+};
+const writeDirectory = (suffix, method, data, cookie) => request('/api/admin/students' + suffix,
+  { method, body: JSON.stringify(data) }, cookie);
+
+// Directory tests use independent sessions so the login suite's failed attempts
+// cannot consume their rate limit. The app still resolves each cookie via requireAuth.
+function directorySession(t, user) {
+  const crypto = require('node:crypto');
+  const token = crypto.randomBytes(32).toString('base64url');
+  const digest = crypto.createHmac('sha256', process.env.SESSION_SECRET).update(token).digest('hex');
+  sessions.set(digest, user.id);
+  t.after(() => sessions.delete(digest));
+  return 'smart-campus.sid=' + token;
+}
+
+test('only admins can manage students and no role or password override is accepted', async (t) => {
+  const student = directorySession(t, studentUser);
+  const admin = directorySession(t, adminUser);
+  const data = { ...directoryEntry, newPassword: 'Create!348' };
+  for (const [suffix, method] of [['','POST'], ['/8','PUT'], ['/8/password','POST']]) {
+    assert.equal((await writeDirectory(suffix,method,data)).status, 401);
+    assert.equal((await writeDirectory(suffix,method,data,student)).status, 403);
+  }
+  for (const [suffix,method,body] of [
+    ['','POST',{ ...data, role: 'admin' }], ['','POST',{ ...data, newPassword: 'TooShort' }],
+    ['','POST',{ ...data, studentNumber: 'abc@example.test' }], ['/8','PUT',data],
+    ['/abc','PUT',directoryEntry], ['/8/password','POST',{newPassword:'LongPwd!11335'}],
+    ['/8/password','POST',{newPassword:'Change!123', userId:1}],
+  ]) assert.equal((await writeDirectory(suffix,method,body,admin)).status, 400);
+});
+
+test('student writes hash credentials, use the linked account and roll back conflicts', async (t) => {
+  const admin = directorySession(t, adminUser);
+  const calls = [];
+  const password = 'Campus#39';
+  t.mock.method(fakePool, 'getConnection', async () => ({
+    async beginTransaction() { calls.push('begin'); },
+    async commit() { calls.push('commit'); },
+    async rollback() { calls.push('rollback'); },
+    release() { calls.push('release'); },
+    async execute(sql, params) {
+      calls.push([sql,params]);
+      if (sql.includes('SELECT s.user_id')) {
+        assert.match(sql, /u.role = 'student' AND u.is_active = TRUE FOR UPDATE/);
+        return [params[0] === 8 ? [{user_id: 72}] : []];
+      }
+      if (sql.includes('INSERT INTO users')) return [{insertId:72}];
+      if (sql.includes('UPDATE students') && params[0] === 'TAKEN') {
+        throw Object.assign(new Error('private SQL error'), { code: 1062 });
+      }
+      return [{affectedRows:1}];
+    },
+  }));
+  const created = await writeDirectory('','POST',{ ...directoryEntry, newPassword:password },admin);
+  assert.equal(created.status,201);
+  assert.deepEqual(await created.json(), { data: { studentNumber: directoryEntry.studentNumber } });
+  assert.equal(calls[1][1][0],directoryEntry.email.toLowerCase());
+  assert.equal(calls[1][1][2],'student');
+  assert(await bcrypt.compare(password,calls[1][1][1]));
+  assert.equal(calls[2][1][0],72);
+  assert.deepEqual(calls.slice(-2),['commit','release']);
+
+  calls.length = 0;
+  assert.equal((await writeDirectory('/8','PUT',directoryEntry,admin)).status,200);
+  assert.deepEqual(calls[2][1],[directoryEntry.email.toLowerCase(),72]);
+  assert.deepEqual(calls[3][1].slice(-2),[8,72]);
+  const conflict = await writeDirectory('/8','PUT',{...directoryEntry,studentNumber:'TAKEN'},admin);
+  assert.equal(conflict.status,409);
+  assert.doesNotMatch(await conflict.text(),/private SQL/);
+  assert.deepEqual(calls.slice(-2),['rollback','release']);
+
+  calls.length = 0;
+  const reset = await writeDirectory('/8/password','POST',{newPassword:password},admin);
+  assert.equal(reset.status,200);
+  assert.deepEqual(await reset.json(),{data:{success:true}});
+  assert.equal(calls[2][1][1],72);
+  assert(await bcrypt.compare(password,calls[2][1][0]));
+  assert.match(calls[3][0],/DELETE FROM user_sessions WHERE user_id =/);
+  assert.deepEqual(calls[3][1],[72]);
+  assert.deepEqual(calls.slice(-2),['commit','release']);
+  calls.length = 0;
+  assert.equal((await writeDirectory('/1/password','POST',{newPassword:password},admin)).status,404);
+  assert.equal(calls.length,4);
+  assert.deepEqual(calls.slice(-2),['rollback','release']);
+});

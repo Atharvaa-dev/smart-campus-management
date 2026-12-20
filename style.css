@@ -605,6 +605,66 @@ body[data-page="admin"] .nav-link.active { box-shadow: inset 3px 0 var(--accent)
   .metric { padding: 12px; font-size: .83rem }
 }
 
+/* Student directory and account dialogs */
+.directory-actions, .record-actions, .directory-person, .student-footer, .password-tools,
+.password-tools label, .record-actions button, .generate-password { display: flex; align-items: center; gap: 10px }
+.directory-actions, .password-tools, .student-footer { flex-wrap: wrap }
+.directory-actions .btn { min-height: 44px }
+.directory-avatar { display: grid; place-items: center; width: 40px; height: 40px; flex: none; color: var(--accent); background: var(--highlight); border-radius: 50%; font-weight: 650; font-size: .85rem }
+#admin-students tr:nth-child(3n+2) .directory-avatar { color: var(--ok); background: var(--ok-bg) }
+#admin-students tr:nth-child(3n) .directory-avatar { color: #4a3712; background: #ffe09b }
+.directory small, #directory-count { display: block; font-size: .84rem; color: var(--muted) }
+.directory .data-table td { overflow-wrap: anywhere }
+.directory .data-table td:first-child { min-width: 215px }
+.directory-person > div { min-width: 0 }
+.directory-person b { font-size: 1rem }
+.record-actions { align-items: stretch; flex-direction: column; gap: 2px }
+.record-actions button, .generate-password { font-weight: 600; font-size: .86rem; color: var(--accent); gap: 7px; padding: 6px 8px; border-radius: 7px; white-space: nowrap }
+.record-actions button:hover, .generate-password:hover { background: var(--highlight) }
+.record-actions svg, .generate-password svg { width: 16px; height: 16px }
+.directory th:last-child { width: 180px }
+.directory .data-table tr td:last-child { padding-inline: 10px }
+@container (max-width: 900px) {
+  .directory .data-table tr td:first-child { min-width: 0 }
+  .record-actions { flex-direction: row; flex-wrap: wrap; gap: 6px }
+  .record-actions button { min-height: 42px; border: 1px solid var(--line); justify-content: center; flex: 1; background: var(--surface) }
+  #admin-students tr td:last-child { grid-column: 1/-1 }
+}
+.student-dialog { width: min(640px,94vw) }
+.campus-dialog .dialog-copy { overflow-wrap: anywhere }
+.student-dialog .form-card { padding: clamp(16px, 3vw, 28px) }
+.student-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 16px }
+.student-fields .input { width: 100%; min-width: 0; font-weight: 400; font-size: 1rem }
+.student-dialog .dialog-copy { margin: 5px 0 20px }
+.student-access p, .enrolment-hint { color: var(--muted); font-size: .86rem; line-height: 1.5 }
+.student-access { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 16px }
+.student-access .reset-alert { background: var(--alert-bg); color: var(--alert); padding: 12px; margin-bottom: 15px; border-radius: 10px; font-weight: 500 }
+.password-tools { justify-content: space-between; gap: 4px; margin: 6px 0 }
+.password-tools label { font-size: .875rem; gap: 6px; cursor: pointer; min-height: 38px }
+.password-tools input { width: 17px; height: 17px; margin: 0; accent-color: var(--accent) }
+.student-dialog .app-message { margin: 14px 0 0 }
+.student-footer { justify-content: flex-end; margin-top: 22px }
+.student-footer .btn { width: auto; min-height: 46px; margin: 0 }
+@media (max-width: 540px) {
+  .student-fields { grid-template-columns: minmax(0,1fr) }
+  .directory-actions { width: 100%; gap: 8px }
+  .directory-actions .btn { flex: 1 1 auto; padding: 10px; gap: 6px; font-size: .87rem }
+  .directory-actions .plus { display: none }
+  .directory-actions .btn-primary { order: -1 }
+  .student-footer .btn { flex: 1 1 auto }
+}
+.credit { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; align-items: center }
+.credit button { font-weight: 600; padding-block: 8px }
+.credit button:hover { text-decoration: underline; text-underline-offset: 4px }
+.about-content { display: grid; gap: 18px }
+.about-art { height: 122px; border-radius: 14px; background: url('/assets/images/campus-login.svg') center 72% / cover no-repeat, linear-gradient(110deg,#e4d9ff,#ffedcb) }
+[data-theme="dark"] .about-art { background-image: url('/assets/images/campus-login.svg#night'), linear-gradient(110deg,#45335e,#28253f) }
+.about-content section { display: flex; gap: 12px }
+.about-content h3 { font-size: 1rem; margin: 0 0 3px }
+.about-content p { color: var(--muted); font-size: .93rem }
+.about-content svg { color: var(--accent); margin-top: 3px }
+.about-help { border-top: 1px solid var(--line); padding-top: 15px }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important }
 }

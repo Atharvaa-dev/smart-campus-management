@@ -96,9 +96,26 @@ window.createAdminPortal = function createAdminPortal({
   function students(rows) {
     directory = rows;
     visibleStudents = rows;
-    return heading('Students','View student records and update attendance.',createButton('attendance','Record attendance')) +
-      `<section class="card admin-table"><div class="admin-tools">${search('admin-student-search','Search by name, ID, course or email')}</div>
-        ${table(['Student','Course','Attendance'],studentRows(rows),'admin-students')}</section>`;
+    const actions = `<div class="directory-actions">
+      ${createButton('attendance','Record attendance',true)}
+      <button class="btn btn-primary" type="button" data-action="student-add">${navIcon('addStudent')} Add student</button>
+    </div>`;
+    return heading('Students','Manage accounts, enrolment and attendance.',actions) +
+      `<section class="card admin-table directory"><div class="admin-tools">
+        ${search('admin-student-search','Search by name, ID, course or email')}
+        <span class="muted" id="directory-count" role="status">${resultCount(rows)}</span></div>
+        ${table(['Student','Course','Attendance','Actions'],studentRows(rows),'admin-students')}</section>`;
+  }
+
+  function resultCount(rows) {
+    if (rows.length === 100) return 'First 100 results · Search to narrow the list';
+    return rows.length + (rows.length === 1 ? ' student' : ' students');
+  }
+
+  function displayStudents(rows) {
+    visibleStudents = rows;
+    document.querySelector('#admin-students').innerHTML = studentRows(rows);
+    document.querySelector('#directory-count').textContent = resultCount(rows);
   }
 
   function work(rows) {
@@ -140,20 +157,15 @@ window.createAdminPortal = function createAdminPortal({
     if (input.id === 'admin-student-search') {
       const version = ++searchVersion;
       clearTimeout(searchTimer);
-      const rows = document.querySelector('#admin-students');
       const term = input.value.trim().toLowerCase();
       const matches = directory.filter(row => [row.name,row.email,row.studentNumber,row.course,row.semester]
         .some(value => value.toLowerCase().includes(term)));
-      visibleStudents = matches;
-      rows.innerHTML = studentRows(matches);
+      displayStudents(matches);
       if (directory.length >= 100) {
         searchTimer = setTimeout(async () => {
           try {
             const result = await request('/admin/students?search=' + encodeURIComponent(term));
-            if (version === searchVersion) {
-              visibleStudents = result;
-              rows.innerHTML = studentRows(result);
-            }
+            if (version === searchVersion) displayStudents(result);
           } catch (error) { if (version === searchVersion) showMessage(error.message); }
         }, 220);
       }
@@ -190,10 +202,129 @@ window.createAdminPortal = function createAdminPortal({
   }
 
   function studentRows(students) {
-    if (!students.length) return '<tr><td colspan="3">No students found.</td></tr>';
-    return students.map((student) => `<tr><td data-label="Student"><b>${escapeHtml(student.name)}</b><br><span class="muted">${escapeHtml(student.studentNumber)} · ${escapeHtml(student.email)}</span></td><td data-label="Course">${escapeHtml(student.course)}<br><span class="muted">${escapeHtml(student.semester)}</span></td><td data-label="Attendance"><span class="badge">${escapeHtml(student.attendancePercent)}%</span> <small class="muted">${esc(student.attendedClasses)} / ${esc(student.totalClasses)}</small></td></tr>`).join('');
+    if (!students.length) return '<tr><td colspan="4">No students found. Try another search or add a student.</td></tr>';
+    return students.map(student => {
+      const initials = student.name.trim().split(/\s+/).slice(0,2).map(word => word[0]).join('').toUpperCase();
+      return `<tr>
+        <td><div class="directory-person"><span class="directory-avatar" aria-hidden="true">${esc(initials)}</span>
+          <div><b>${esc(student.name)}</b><small>${esc(student.studentNumber)}</small><small>${esc(student.email)}</small></div>
+        </div></td>
+        <td data-label="Course">${esc(student.course)}<small>${esc(student.semester)}</small></td>
+        <td data-label="Attendance"><span class="badge">${esc(student.attendancePercent)}%</span>
+          <small>${esc(student.attendedClasses)} of ${esc(student.totalClasses)} classes</small></td>
+        <td><div class="record-actions">
+          <button type="button" data-action="student-edit" data-id="${esc(student.id)}" aria-label="Edit details for ${esc(student.name)}">${navIcon('edit')} Edit details</button>
+          <button type="button" data-action="student-reset" data-id="${esc(student.id)}" aria-label="Reset password for ${esc(student.name)}">${navIcon('lock')} Reset password</button>
+        </div></td></tr>`;
+    }).join('');
   }
 
+
+  function studentDialog(action, id) {
+    const adding = action === 'student-add';
+    const resetting = action === 'student-reset';
+    const student = adding ? {} : visibleStudents.find(row => String(row.id) === id);
+    if (!student) return showMessage('Refresh the student list and try again.');
+    const title = adding ? 'Add student' : resetting ? 'Reset password' : 'Edit student details';
+    const dialog = showDialog(title, adding ? 'The student can sign in with their ID or email.' : student.name + ' · ' + student.studentNumber);
+    dialog.classList.add('student-dialog');
+    const form = dialog.querySelector('form');
+    form.dataset.form = action;
+    form.autocomplete = 'off';
+    if (!adding) form.dataset.studentId = student.id;
+    function input(key, label, max, min = 2, type = 'text', extra = '') {
+      return `<label class="field">${label}<input class="input" type="${type}" name="${key}" minlength="${min}" maxlength="${max}" value="${esc(student[key] ?? '')}" ${extra} required></label>`;
+    }
+    const details = resetting ? '' : `<div class="student-fields">
+      ${input('name','Full name',120)}
+      ${input('studentNumber','Student ID',32,1,'text','pattern="[^@\\s]+" title="Use a student ID without spaces or @"')}
+      ${input('email','Email address',254,3,'email')}
+      ${input('phone','Phone number',32,7,'tel')}
+      ${input('course','Course',120,2,'text','list="student-courses"')}
+      ${input('semester','Semester',40,2,'text','list="student-terms"')}
+    </div>
+    <datalist id="student-courses"></datalist><datalist id="student-terms"></datalist>
+    <p class="enrolment-hint" role="status">Course and semester determine which classes the student sees.</p>`;
+    const passwords = adding || resetting ? `<section class="student-access">
+      ${resetting ? '<p class="reset-alert">This will sign the student out on every device and replace their current password.</p>' : ''}
+      <div class="student-fields">
+        <label class="field">New password<input class="input" type="password" autocomplete="new-password" name="newPassword" minlength="8" maxlength="12" required aria-describedby="password-rules"></label>
+        <label class="field">Confirm password<input class="input" type="password" autocomplete="new-password" name="confirmation" minlength="8" maxlength="12" required></label>
+      </div>
+      <p id="password-rules">Use 8–12 characters with uppercase and lowercase letters, a number and a special character. No spaces.</p>
+      <div class="password-tools"><label><input type="checkbox" name="reveal"> Show passwords</label>
+        <button type="button" class="generate-password">${navIcon('refresh')} Generate password</button></div>
+      <p>Share the password privately. You can’t view it again after saving.</p>
+    </section>` : '';
+    form.innerHTML = details + passwords + `<p class="app-message error" role="alert" hidden></p>
+      <div class="student-footer"><button class="btn btn-secondary" type="button" data-action="close-dialog">Cancel</button>
+        <button type="submit" class="btn btn-primary">${adding ? 'Create student' : resetting ? 'Reset password' : 'Save changes'}</button></div>`;
+    if (!resetting) setupEnrolment(form);
+    if (passwords) {
+      const { newPassword, confirmation, reveal } = form.elements;
+      function toggleVisibility() {
+        newPassword.type = confirmation.type = reveal.checked ? 'text' : 'password';
+      }
+      reveal.addEventListener('change', toggleVisibility);
+      form.querySelector('.generate-password').addEventListener('click', () => {
+        // 64 symbols allow a uniform selection from each random byte.
+        const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%+_';
+        let value;
+        do {
+          value = Array.from(crypto.getRandomValues(new Uint8Array(12)), n => alphabet[n & 63]).join('');
+        } while (!/[A-Z]/.test(value) || !/[a-z]/.test(value) || !/[0-9]/.test(value) || !/[!@#$%+_]/.test(value));
+        newPassword.value = confirmation.value = value;
+        reveal.checked = true;
+        toggleVisibility();
+        newPassword.select();
+      });
+    }
+    form.querySelector('input').focus();
+  }
+
+  async function setupEnrolment(form) {
+    const { course, semester } = form.elements;
+    const hint = form.querySelector('.enrolment-hint');
+    let subjects;
+    try { subjects = await request('/admin/subjects'); }
+    catch { hint.textContent = 'Suggestions unavailable. Enter the course and semester exactly as they appear on the timetable.'; return; }
+    if (!form.isConnected) return;
+    const options = values => [...new Set(values)].map(value => `<option value="${esc(value)}"></option>`).join('');
+    form.querySelector('#student-courses').innerHTML = options(subjects.map(s => s.course));
+    function update() {
+      const matches = subjects.filter(s => s.course === course.value.trim());
+      const terms = [...new Set(matches.map(s => s.semester))];
+      form.querySelector('#student-terms').innerHTML = options(terms);
+      if (!semester.value && terms.length === 1) semester.value = terms[0];
+      const count = matches.filter(s => s.semester === semester.value.trim()).length;
+      if (course.value && semester.value) {
+        hint.textContent = count ? count + (count === 1 ? ' active subject' : ' active subjects') + ' for this student.' :
+          'No matching subjects. Check the course and semester before saving.';
+      } else hint.textContent = 'Course and semester determine which classes the student sees.';
+    }
+    course.addEventListener('input', update);
+    semester.addEventListener('input', update);
+    update();
+  }
+
+  async function saveStudent(form) {
+    const type = form.dataset.form;
+    const adding = type === 'student-add';
+    const resetting = type === 'student-reset';
+    const id = form.dataset.studentId;
+    if (!adding && !/^[1-9]\d*$/.test(id)) throw new Error('Refresh the student list and try again.');
+    const value = key => form.elements.namedItem(key).value;
+    const fields = ['name','studentNumber','email','phone','course','semester'];
+    const payload = resetting ? {} : Object.fromEntries(fields.map(key => [key, value(key).trim()]));
+    if (adding || resetting) {
+      if (value('newPassword') !== value('confirmation')) throw new Error('The new passwords do not match.');
+      payload.newPassword = value('newPassword');
+    }
+    const path = adding ? '/admin/students' : '/admin/students/' + id + (resetting ? '/password' : '');
+    await request(path, { method: adding || resetting ? 'POST' : 'PUT', body: JSON.stringify(payload) });
+    if (resetting) return 'Password reset. The student has been signed out on all devices.';
+    return adding ? 'Student account created.' : 'Student details updated.';
+  }
 
   const forms = {
     announcement: ['Post notice', 'All students will see this announcement.', [
@@ -261,5 +392,5 @@ window.createAdminPortal = function createAdminPortal({
     }
   }
 
-  return { load, open, filter };
+  return { load, open, filter, studentDialog, saveStudent };
 };

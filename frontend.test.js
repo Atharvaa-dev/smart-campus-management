@@ -261,6 +261,9 @@ test('renders the admin dashboard from role-protected API data', async () => {
   await flush();
   assert.match(students.select('#page-content').innerHTML, /Directory Student/);
   assert.match(students.select('#page-content').innerHTML, /Record attendance/);
+  for (const label of ['Add student','Edit details','Reset password']) {
+    assert(students.select('#page-content').innerHTML.includes(label));
+  }
   const work = createFrontend('admin', fetchMock, '/api', '/admin/assignments');
   await flush();
   const dashboard = work.select('#page-content').innerHTML;
@@ -274,6 +277,76 @@ test('renders the admin dashboard from role-protected API data', async () => {
   await flush();
   assert.match(activity.select('#page-content').innerHTML, /Admin activity/);
   assert(calls.includes('/api/admin/audit-log'));
+});
+
+test('student dialogs bind the selected profile, generate valid passwords and hide other controls', async () => {
+  const { newPassword } = require('./password-policy');
+  const context = { window: {}, crypto: require('node:crypto').webcrypto, clearTimeout };
+  vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, 'js/admin.js'), 'utf8'), context);
+  const record = { id:42, name:'Sample Student', studentNumber:'STU-42', phone:'5550142',
+    email:'student42@example.test', course:'Computer Science', semester:'Term 1' };
+  const events = {};
+  const field = () => ({ ...createElement(), select() {},
+    addEventListener(event,callback) { events[event] = callback; } });
+  const dialog = createElement();
+  const form = { ...createElement(), elements: {
+    course:field(), semester:field(), newPassword:field(), confirmation:field(), reveal:field(),
+  }, querySelector:field };
+  dialog.querySelector = () => form;
+  const portal = context.window.createAdminPortal({
+    request: async path => path === '/admin/students' ? [record] : [],
+    content:createElement, escapeHtml:String, navIcon:()=>'', showDialog:()=>dialog,
+  });
+  await portal.load('students');
+  portal.studentDialog('student-add');
+  assert.match(form.innerHTML,/Create student/);
+  for (let i = 0; i < 20; i++) {
+    events.click();
+    const generated = form.elements.newPassword.value;
+    assert.equal(generated.length,12);
+    assert(newPassword.safeParse(generated).success);
+    assert.equal(form.elements.confirmation.value,generated);
+  }
+  portal.studentDialog('student-edit','42');
+  assert.equal(form.dataset.studentId,42);
+  assert.match(form.innerHTML,/student42@example.test/);
+  assert.doesNotMatch(form.innerHTML,/newPassword/);
+  portal.studentDialog('student-reset','42');
+  assert.match(form.innerHTML,/sign the student out/);
+  assert.doesNotMatch(form.innerHTML,/name="email"/);
+});
+
+test('the directory submits only the fields needed by each student action', async () => {
+  const writes = [];
+  const admin = createFrontend('admin', async (url, options) => {
+    if (options.body) {
+      writes.push([url, options.method, JSON.parse(options.body)]);
+      return response({success:true});
+    }
+    if (url === '/api/auth/me') return response({role:'admin',email:'admin@example.test'});
+    return response([]);
+  }, '/api', '/admin/students');
+  await flush();
+  const details = { studentNumber:'STU-22', name:'Student Test', email:'test@example.test',
+    phone:'5550182', course:'B.Sc IT', semester:'Semester 4' };
+  const newPassword = 'Campus!234';
+  async function submit(type, confirmation) {
+    const values = { ...details, newPassword, confirmation };
+    const form = {
+      dataset:{form:type,studentId:'22'}, reportValidity:()=>true, reset(){},
+      elements:{namedItem:key=>({value:values[key]})},
+    };
+    await admin.listeners.get('submit')({target:form,preventDefault(){}});
+  }
+  await submit('student-add','mismatch');
+  await submit('student-add',newPassword);
+  await submit('student-edit');
+  await submit('student-reset',newPassword);
+  assert.deepEqual(writes,[
+    ['/api/admin/students','POST',{...details,newPassword}],
+    ['/api/admin/students/22','PUT',details],
+    ['/api/admin/students/22/password','POST',{newPassword}],
+  ]);
 });
 
 test('admin publishing forms send the class, notice and event fields and reload the dashboard', async () => {

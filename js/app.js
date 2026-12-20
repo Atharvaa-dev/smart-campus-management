@@ -74,7 +74,7 @@
     return '<button class="theme-toggle" type="button" data-action="theme-toggle" aria-label="Switch theme"></button>';
   }
 
-  const credit = '<footer class="credit"><a href="https://animatedwebs.com/templates/threeui-flow-field?ref=credit">Motion by AnimatedWebs</a></footer>';
+  const credit = '<footer class="credit"><button type="button" data-action="about">About Smart Campus</button><span aria-hidden="true">·</span><a href="https://animatedwebs.com/templates/threeui-flow-field?ref=credit">Motion by AnimatedWebs</a></footer>';
 
   function renderLogin() {
     root.innerHTML = `
@@ -177,6 +177,8 @@
 
   function navIcon(key) {
     const icons = {
+      edit: '<path d="m14 5 5 5M4 15 16.5 2.5a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L9 20l-6 1z"/>',
+      addStudent: '<circle cx="9" cy="7" r="4"/><path d="M2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2M19 6v8m-4-4h8"/>',
       students: '<circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0M16 5a3 3 0 0 1 0 6m1 3q5 0 5 6"/>',
       work: '<rect x="4" y="4" width="16" height="18" rx="3"/><rect x="8" y="2" width="8" height="5" rx="2" fill="var(--surface)"/><path d="m8 14 3 3 5-6"/>',
       ticket: '<path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4zM15 5v3m0 3v2m0 3v3"/>',
@@ -566,6 +568,19 @@
     return dialog;
   }
 
+  function aboutDialog() {
+    const dialog = showDialog('About Smart Campus', 'One place to follow your classes and find out what’s happening on campus.');
+    dialog.classList.add('about-dialog');
+    dialog.querySelector('form').outerHTML = `<div class="about-content">
+      <div class="about-art" aria-hidden="true"></div>
+      <section>${navIcon('cap')}<div><h3>For students</h3>
+        <p>Check your timetable and attendance, submit assignments, read announcements and register for events.</p></div></section>
+      <section>${navIcon('students')}<div><h3>For administrators</h3>
+        <p>Manage student accounts, record attendance and publish coursework. Events and notices reach the whole campus.</p></div></section>
+      <p class="about-help">Need access or a password reset? Contact your campus administrator with your student ID.</p>
+    </div>`;
+  }
+
   function passwordDialog() {
     if (document.querySelector('.menu-open')) toggleMenu();
     const dialog = showDialog('Change password', 'Use 8–12 characters with uppercase and lowercase letters, a number, and a special character. No spaces.');
@@ -740,7 +755,10 @@
         window.location.replace('/login.html');
         return;
       }
-      if (type === 'announcement') {
+      let successMessage = 'Changes saved successfully.';
+      if (['student-add','student-edit','student-reset'].includes(type)) {
+        successMessage = await adminPortal.saveStudent(form);
+      } else if (type === 'announcement') {
         await request('/announcements', { method: 'POST', body: JSON.stringify(formData(form, ['title', 'body', 'category'])) });
       } else if (type === 'event') {
         const values = formData(form, ['title', 'description', 'eventType', 'startsAt', 'location']);
@@ -761,7 +779,8 @@
       modal?.close();
       form.reset();
       if (sourceView !== viewVersion) return;
-      showMessage('Changes saved successfully.', 'success');
+      showMessage(successMessage, 'success');
+      if (type === 'student-reset') return;
       if (page === 'admin') {
         try { await loadAdminDashboard(); }
         catch { showMessage('Saved. Refresh this page to see the latest information.'); }
@@ -789,7 +808,11 @@
     const button = event.target.closest('[data-action]');
     if (!button) return;
     const action = button.dataset.action;
+    if (action === 'about') return aboutDialog();
     if (action === 'change-password') return passwordDialog();
+    if (['student-add','student-edit','student-reset'].includes(action)) {
+      return adminPortal.studentDialog(action, button.dataset.id);
+    }
     if (action === 'close-dialog') return button.closest('dialog').close();
     if (action === 'admin-create') return adminPortal.open(button.dataset.kind);
     if (action === 'password') {
