@@ -30,13 +30,17 @@ function clearSessionCookie(res, secure = false) {
   });
 }
 
-async function createSession(userId, res, secure = false) {
+async function createSession(userId, res, secure, verifiedHash) {
   const token = crypto.randomBytes(32).toString('base64url');
   const tokenHash = crypto.createHmac('sha256', config.SESSION_SECRET).update(token).digest('hex');
-  await pool.execute(
-    'INSERT INTO user_sessions (user_id, token_hash, expires_at) VALUES (?, ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 7 DAY))',
-    [userId, tokenHash],
+  // A password reset may have finished while bcrypt was verifying the login.
+  const [result] = await pool.execute(
+    `INSERT INTO user_sessions (user_id, token_hash, expires_at)
+     SELECT ?, ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 7 DAY) FROM users
+     WHERE id = ? AND is_active = TRUE AND BINARY password_hash = ?`,
+    [userId, tokenHash, userId, verifiedHash],
   );
+  if (result.affectedRows !== 1) throw new HttpError(401, 'Account changed. Sign in again.');
   res.cookie('smart-campus.sid', token, {
     httpOnly: true,
     sameSite: 'Lax',
@@ -119,7 +123,7 @@ router.post('/login', async (req, res) => {
     throw new HttpError(403, 'This account has been disabled. Contact a campus administrator.');
   }
 
-  await createSession(user.id, res, config.NODE_ENV === 'production');
+  await createSession(user.id, res, config.NODE_ENV === 'production', user.password_hash);
   const finished = performance.now();
   const timings = {
     lookupMs: Math.round(lookupFinished - started),

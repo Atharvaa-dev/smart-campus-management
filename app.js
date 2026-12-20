@@ -93,11 +93,13 @@ app.use('/api/auth', rateLimit({
 
 // Record successful admin writes without storing request bodies or sensitive query values.
 app.use('/api', (req, res, next) => {
+  // Capture before a nested router strips its mount prefix.
+  const resource = req.path;
   res.on('finish', () => {
     if (req.user?.role !== 'admin' || !['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) || res.statusCode >= 400) return;
     void pool.execute(
       'INSERT INTO admin_audit_log (actor_user_id, action, resource, status_code) VALUES (?, ?, ?, ?)',
-      [req.user.id, req.method, req.path, res.statusCode],
+      [req.user.id, req.method, resource, res.statusCode],
     ).catch((error) => {
       console.warn('Admin audit log insert failed.', error.code || 'unknown database error');
     });

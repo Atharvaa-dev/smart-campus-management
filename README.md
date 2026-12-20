@@ -1,281 +1,150 @@
+<p align="center">
+  <img src="./campus-login.svg" width="480" alt="Smart Campus clock tower and library" />
+</p>
+
 # Smart Campus
 
-Smart Campus is a full-stack campus portal. It keeps the existing HTML, CSS, and vanilla JavaScript pages and serves them from an Express API backed by MySQL.
+[Open the live portal](https://smart-campus-management-rouge.vercel.app/login.html) · [Manage students](#manage-students) · [Run locally](#run-locally) · [API guide](#api-guide)
 
-## Quick check to confirm the website works
+## About
 
-1. Install dependencies:
+Smart Campus gives students one place to check their next class, see attendance by subject and submit coursework. Administrators use the same portal to manage accounts, record attendance and publish updates. An assignment goes to students in the matching course and semester. A campus announcement reaches everyone.
 
-   ```bash
-   npm install
-   ```
+The portal uses responsive HTML, CSS and JavaScript with light and dark themes. A Node.js and Express API serves the app and stores records in MySQL or TiDB Cloud.
 
-2. Set up the MySQL database and environment variables as described below in this README.
+| Area | Students | Administrators |
+| --- | --- | --- |
+| Accounts | Sign in with email or student ID, update contact details and change a password | Create student accounts, edit enrolment and reset passwords |
+| Classes | Check the weekly timetable and attendance by subject | Schedule classes and record attendance |
+| Coursework | Submit text responses and track status | Publish assignments, review responses and update status |
+| Campus life | Register for events and mark notices as read | Publish events and announcements |
+| Overview | Review upcoming work and personal progress | Check campus totals and review the activity log |
 
-3. Start the application:
+## Manage students
 
-   ```bash
-   npm run dev
-   ```
+Sign in as an administrator and open **Students**. Search by name, ID, email, course or semester. The directory shows up to 100 results at a time.
 
-4. Open the app in your browser:
+1. **Add student** opens a form for the name, student ID, email, phone, course and semester. Use the course suggestions to match existing classes. Enter a password twice or select **Generate password**, then choose **Create student**.
+2. **Edit details** updates the selected profile. Changing the student ID keeps the same underlying record. Changing the course or semester updates which subjects, attendance totals, assignments and classes appear. Earlier attendance remains in the database.
+3. **Reset password** shows the selected student's name and ID. Verify the student’s identity before resetting access. Saving the new password signs that student out on every device. Other accounts stay signed in.
+4. **Record attendance** lets you choose a student, one of their subjects, a date and whether they attended. Saving the same student, subject and date updates the existing entry.
 
-   ```text
-   http://localhost:3000
-   ```
+**Password handoff.** Share the new password privately with the student. The portal does not email it or display it again after saving. Students can set their own password in **Settings**. Administrators can change theirs from the sidebar.
 
-5. Create accounts with `npm run admin:create` and `npm run student:create` as described below, then sign in with those accounts.
+New and replacement passwords require 8–12 characters, at least one uppercase letter, one lowercase letter, one digit and one special character, with no spaces. Existing passwords continue to work until changed.
 
-6. Verify that the app loads correctly:
-   - Admin login opens the admin dashboard.
-   - Student login opens the student dashboard.
-   - Pages load without errors.
-   - You can navigate between dashboard sections such as attendance, timetable, assignments, announcements, and events.
+## Run locally
 
-7. Check both roles: the admin account should open the admin dashboard, and the student account should open the student dashboard.
+Use Node.js 20 or later, npm and MySQL 8. The commands below use PowerShell from the repository root.
 
-Smart Campus is a full-stack campus portal. It keeps the existing HTML, CSS, and vanilla JavaScript pages and serves them from an Express API backed by MySQL.
+### 1. Install dependencies
 
-## Requirements
+```powershell
+npm ci
+Copy-Item .env.example .env
+```
 
-- Node.js 20 or newer and npm
-- MySQL 8.0 or newer
-- A terminal in the project root
+Keep an existing `.env` if you already have one.
 
-## 1. Create the database
-
-The schema defaults to the database name `smart_campus`, which matches `.env.example`. If you choose a different database name, update the `CREATE DATABASE` and `USE` statements in both SQL files [...]
+### 2. Prepare the database
 
 ```powershell
 Get-Content -Raw schema.sql | mysql -u root -p
-```
-
-For the application, create a separate MySQL user with access only to `smart_campus` (replace the password with a unique value):
-
-```sql
-CREATE USER 'smart_campus_app'@'127.0.0.1' IDENTIFIED BY 'use-a-unique-password-here';
-GRANT SELECT, INSERT, UPDATE, DELETE ON smart_campus.* TO 'smart_campus_app'@'127.0.0.1';
-FLUSH PRIVILEGES;
-```
-
-Run these statements using your MySQL administrator account. The application does not need schema creation privileges after initialization.
-
-## 2. Configure environment variables
-
-Copy `.env.example` to `.env` in the project root (PowerShell: `Copy-Item .env.example .env`). Fill in `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, and `MYSQL_PASSWORD` for your MyS[...]
-
-Generate a session secret locally and put its output in `.env`:
-
-```powershell
-node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
-```
-
-`BCRYPT_ROUNDS` defaults to 12. Set `NODE_ENV=production` only behind HTTPS; production mode enables the `Secure` cookie flag. If HTTPS terminates at a reverse proxy, set `TRUST_PROXY_HOPS=1` for [...]
-
-## 3. Install dependencies and initialize example data
-
-From the project root:
-
-```powershell
-npm install
-```
-
-Create a student for the optional attendance seed. The command asks for a password that is visible while typing in the terminal; use 8–12 characters with at least one uppercase letter, one lowercase letter, one number and one special character. Spaces are not accepted. Keep the sample student number if you want the seed's sample a[...]
-
-```powershell
-npm run student:create -- --email aarav.sharma@campus.edu --name "Aarav Sharma" --student-number STU-2024-0187 --course "B.Tech Computer Science" --semester "Semester 4" --phone "+91 98765 43210"
-```
-
-Load the sample subjects, assignments, timetable, events, announcements, and the optional attendance data:
-
-```powershell
 Get-Content -Raw seed.sql | mysql -u root -p smart_campus
 ```
 
-The seed is repeatable: it skips existing sample records. It creates attendance rows only for the student number `STU-2024-0187`.
+[The schema](schema.sql) creates the `smart_campus` database. [The optional seed](seed.sql) adds example subjects, coursework, classes, events and notices. It creates no login accounts. Use a separate database for local experiments.
 
-## 4. Create the first admin account
+Create a dedicated application user in the MySQL console. Replace the password placeholder with a unique database password.
 
-Create the administrator from a private terminal. The input is visible while typing and the command hashes the password with bcrypt. Both roles follow the same password requirements.
-
-```powershell
-npm run admin:create -- --email admin@campus.edu --name "Campus Admin"
+```sql
+CREATE USER 'smart_campus_app'@'127.0.0.1' IDENTIFIED BY 'replace-with-a-private-database-password';
+GRANT SELECT, INSERT, UPDATE, DELETE ON smart_campus.* TO 'smart_campus_app'@'127.0.0.1';
 ```
 
-The admin command never creates a default account and never accepts a password in command-line arguments. Admin accounts can open the role-protected `admin.html` dashboard to review campus counts [...]
+If you are upgrading a database that predates text submissions and the audit log, back it up and apply [the one-time migration](migration-001-submissions-audit.sql). Fresh installations already include these tables.
 
-Create further student accounts through the same CLI pattern:
+### 3. Configure the server
+
+Edit `.env` using [the example](.env.example). Generate a session secret locally and paste the output into `SESSION_SECRET`.
 
 ```powershell
-npm run student:create -- --email student@campus.edu --name "Student Name" --student-number STU-2024-0001 --course "B.Tech Computer Science" --semester "Semester 4" --phone "+91 90000 00000"
+node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"
 ```
 
-## 5. Run the application
+| Variable | Purpose |
+| --- | --- |
+| `MYSQL_HOST`, `MYSQL_PORT` | Use `127.0.0.1` and `3306` for the local setup above |
+| `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD` | Use `smart_campus` and the application account you created |
+| `DATABASE_URL` | Optional TiDB serverless connection URL. Omit this variable for local MySQL. It takes precedence over the MySQL settings |
+| `SESSION_SECRET` | Private secret of at least 32 characters for session token hashes |
+| `PORT`, `BCRYPT_ROUNDS` | Default to `3000` and `12` |
+| `NODE_ENV`, `TRUST_PROXY_HOPS` | Use development mode locally. Configure production HTTPS and the actual trusted proxy count when deploying |
+| `CORS_ORIGINS` | Comma-separated, exact frontend origins for a separate frontend server. Same-origin use needs no additional origin |
 
-Run the Express server from the project root. Express serves the frontend and API on the same origin by default. The HTML pages load `/css/style.css`, `/js/config.js`, and `/js/app.js`; the server[...]
+### 4. Create an administrator and start the server
 
 ```powershell
+npm run admin:create -- --email admin@example.com --name "Campus Admin"
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Use the account created by the CLI to sign in. Press `Ctrl+C` to stop the server. For a non-watch run, use `npm start`.
+The CLI prompts for a password. Use a private terminal because the input is visible. Open [the local sign-in page](http://localhost:3000/login.html) and use the account you just created. Use `npm start` to run without file watching.
 
-### Optional: run the frontend on a separate port
-
-For VS Code Live Server, `js/config.js` uses `http://localhost:3000/api` when the frontend is served from `http://localhost:5500`; deployed and same-origin requests use `/api`. Add the exact front[...]
-
-The normal setup requires just one terminal: `npm run dev`, then open `http://localhost:3000`. For the separate-port setup, start Express in one terminal and Live Server from VS Code on the proje[...]
-
-## Administration
-
-Sign in at `/login.html` and use the sidebar to navigate between the overview, students and attendance, assignments, timetable, events, announcements, and activity. Subject-based work follows the course and semester. Notices and events are campus-wide.
-
-Students can change their password in Settings. Administrators use Change password in the sidebar. Changes require the current password and sign out all sessions. Existing accounts can still sign in with their original credentials until the next change.
-
-## API routes
-
-All successful API responses use a `{ "data": ... }` envelope. Validation errors return `400`, missing sessions return `401`, insufficient roles return `403`, and missing records return `404`.
-
-| Method and route | Access | Purpose |
-| --- | --- | --- |
-| `GET /api/health` | Public | Check server and database connectivity |
-| `POST /api/auth/login` | Public, rate-limited | Sign in with student number/email and password |
-| `POST /api/auth/password` | Signed in | Verify current password, set a new one, and revoke sessions |
-| `POST /api/auth/logout` | Public | Revoke current session and clear cookie |
-| `GET /api/auth/me` | Signed in | Current account and student profile |
-| `GET /api/profile` | Student | Read profile |
-| `PATCH /api/profile` | Student | Update name, course, semester, email, and phone |
-| `GET /api/attendance` | Student | Subject totals and attendance percentages |
-| `POST /api/attendance/records` | Admin | Add or update an attendance record |
-| `GET /api/assignments` | Signed in | List course assignments and personal submission states |
-| `POST /api/assignments/:id/submit` | Student | Submit or update a text response before the due date |
-| `POST /api/assignments` | Admin | Create an assignment |
-| `PUT /api/assignments/:id/status` | Admin | Manage a student's submission status |
-| `GET /api/timetable` | Signed in | List timetable entries |
-| `POST /api/timetable` | Admin | Add a timetable entry |
-| `GET /api/events` | Signed in | List upcoming campus events and registration states |
-| `POST /api/events` | Admin | Create an event |
-| `POST /api/events/:id/registration` | Student | Register for an event |
-| `DELETE /api/events/:id/registration` | Student | Cancel an event registration |
-| `GET /api/announcements` | Signed in | List published notices and read states |
-| `POST /api/announcements` | Admin | Publish an announcement |
-| `GET /api/admin/overview` | Admin | Student and subject counts plus upcoming events |
-| `GET /api/admin/students?search=...` | Admin | Search student profiles and attendance totals |
-| `GET /api/admin/subjects` | Admin | List active subjects for admin forms |
-| `PUT /api/announcements/:id/read` | Student | Mark a notice read |
-| `DELETE /api/announcements/:id/read` | Student | Mark a notice unread |
-
-Login returns an HTTP-only, same-site session cookie. The database stores only an HMAC hash of each random session token. Passwords are stored as bcrypt hashes. Successful admin writes are recorded in an audit log without request bodies. Assignment responses are text-only in this release. API writes use validated request bodies.
-
-Admin write payload examples:
-
-`POST /api/assignments`
-
-```json
-{
-  "subjectCode": "CS204",
-  "title": "Tree traversal exercise",
-  "description": "Implement in-order, pre-order, and post-order traversal.",
-  "dueAt": "2026-11-03T23:59:00"
-}
-
-`POST /api/timetable`
-
-```json
-{
-  "subjectCode": "CS204",
-  "dayOfWeek": 1,
-  "startTime": "09:00",
-  "endTime": "10:00",
-  "room": "A-204",
-  "classType": "Lecture"
-}
-
-`POST /api/events`
-
-```json
-{
-  "title": "Campus Demo Day",
-  "description": "Student project demonstrations.",
-  "eventType": "Technology",
-  "startsAt": "2026-11-10T10:00:00.000Z",
-  "location": "Innovation Hall"
-}
-
-`POST /api/announcements`
-
-```json
-{
-  "title": "Lab schedule update",
-  "body": "The Thursday lab begins at 10:15 AM.",
-  "category": "Academic"
-}
-
-`POST /api/attendance/records`
-
-```json
-{
-  "studentNumber": "STU-2024-0187",
-  "subjectCode": "CS204",
-  "classDate": "2026-10-22",
-  "attended": true
-}
-```
-
-`PUT /api/assignments/:id/status` (admin only)
-
-```json
-{
-  "studentNumber": "STU-2024-0187",
-  "status": "submitted"
-}
-```
-
-The account-creation commands and all database-backed routes require the connection values in `.env`. The included `npm test` suite uses a database stub to exercise HTTP behavior; it does not tes[...]
-
-The UI's attendance display threshold and compact view preferences remain browser-local display preferences. Account data, attendance, assignments, timetable, event registration, and announcement[...]
-
-## Security and deployment notes
-
-- Do not commit `.env`, passwords, database URLs, or session secrets.
-- Use HTTPS and `NODE_ENV=production` when deployed so session cookies are marked `Secure`.
-- Restrict the database account to the application schema. Use a separate administrator account for schema initialization.
-- The seed data is for local demonstration only. Replace it with institution-approved data before deployment.
-- The backend serves only the existing HTML pages, `css/`, and `js/`; the `server/` source and SQL files are not exposed as static files.
-
-## Project structure
-
-```text
-css/                         Shared responsive styles
-js/app.js                    Frontend views and same-origin API interactions
-schema.sql   MySQL schema
-seed.sql     Optional sample academic data
-server/src/app.js            Express middleware and role-protected admin page serving
-server/src/auth.js           Secure sessions and role middleware
-server/src/cli/              Interactive account creation
-server/src/routes/           Student, admin, and shared REST route modules
-```
-
-
-## Upgrade an existing database
-
-If your database was initialized before text assignment submissions and the admin audit log were added, apply the one-time migration from the project root:
+Create your first student in **Students → Add student**. With the provided seed, try **B.Tech Computer Science** and **Semester 6**. You can also create a student from the CLI.
 
 ```powershell
-Get-Content -Raw migration-001-submissions-audit.sql | mysql -u root -p smart_campus
+npm run student:create -- --email student@example.com --name "Sample Student" --student-number STU-001 --course "B.Tech Computer Science" --semester "Semester 6" --phone "5550101"
 ```
 
-Skip this migration for a new database created from the current `schema.sql`. Assignment responses currently support plain text up to 5,000 characters; file attachments require a configured object-storage service. The admin audit log stores successful admin write methods, endpoint paths, status codes, actor IDs, and timestamps. It does not store request bodies.
+## Verify the setup
 
+- Open [the local health endpoint](http://localhost:3000/api/health) to check database connectivity.
+- Sign in as a student in a separate browser profile. Record attendance as the admin and refresh the student's attendance page. Both accounts should show the same totals for the current course and semester.
+- If a class is missing, check the exact course and semester against an active subject. If account creation reports a conflict, search for the email and student ID before trying again.
+- Run `npm test` for API, frontend and CLI tests. The automated API tests use a database stub and require no live credentials.
 
-## TiDB Cloud for Vercel
+## API guide
 
-The app supports TiDB Cloud Starter through the TiDB Cloud Serverless Driver. This uses the MySQL-compatible SQL already used by the API and connects over HTTP, which suits Vercel functions.
+Express serves the frontend and API from the same origin. Successful JSON responses use a `data` field. The API returns `400` for invalid input, `401` for missing authentication, `403` for denied access, `404` for missing records and `409` for conflicting account details.
 
-1. Create a TiDB Cloud Starter instance in **MySQL Compatible** mode.
-2. In the TiDB Cloud connection dialog, select **Public Endpoint** and **Serverless Driver**. Generate a database password and keep it private.
-3. Create the `smart_campus` database and apply the current `schema.sql` and `seed.sql`.
-4. Set `DATABASE_URL` in Vercel to the TiDB Serverless Driver connection URL, and keep `SESSION_SECRET` configured.
-5. Redeploy the Vercel project.
+| Endpoint | Access and purpose |
+| --- | --- |
+| `GET /api/health` | Public database health check |
+| `POST /api/auth/login`, `POST /api/auth/logout` | Start or end a session |
+| `GET /api/auth/me`, `POST /api/auth/password` | Check the signed-in account or change its password |
+| `GET /api/dashboard`, `GET /api/admin/overview` | Student dashboard data and administrator summary |
+| `GET /api/admin/students?search=...` | Administrators can search the directory |
+| `POST /api/admin/students` | Create a student with `name`, `studentNumber`, `email`, `phone`, `course`, `semester` and `newPassword` |
+| `PUT /api/admin/students/:id` | Update all six profile fields using the directory record's numeric `id`. Omit password fields |
+| `POST /api/admin/students/:id/password` | Set `newPassword` and revoke that student's sessions |
+| `GET /api/admin/subjects`, `GET /api/admin/assignment-submissions`, `GET /api/admin/audit-log` | Load subjects, the review queue or recent admin actions |
+| `GET /api/profile`, `PATCH /api/profile` | Students can retrieve their profile and edit their name, email or phone. Course and semester must remain unchanged |
+| `GET /api/attendance`, `POST /api/attendance/records` | Students read their own totals. Admins record attendance |
+| `/api/assignments`, `/api/timetable`, `/api/events`, `/api/announcements` | Signed-in users read with GET. Administrators publish with POST |
+| `POST /api/assignments/:id/submit`, `PUT /api/assignments/:id/status` | Students submit text responses. Admins update status |
+| `/api/events/:id/registration`, `/api/announcements/:id/read` | Students register with POST or mark read with PUT. DELETE reverses each action |
 
-The `DATABASE_URL` variable is preferred when present. For local MySQL, use the `MYSQL_*` variables in `.env`. Do not commit or share the database URL because it contains a password.
+### Authentication and data handling
+
+[The authentication router](auth.js) checks credentials with bcrypt. A successful login issues a random session token in an HTTP-only, SameSite=Lax cookie with a seven-day lifetime. The server stores an HMAC of the token and looks up the active account on authenticated requests. Production cookies also require HTTPS.
+
+[The admin router](admin.js) checks the administrator role on every endpoint. [Account writes](account-persistence.js) use database transactions. [The activity log](app.js) records successful admin changes with the actor, method, path, status and time. It excludes request bodies and query strings.
+
+## Deploy with Vercel and TiDB
+
+1. Prepare a MySQL-compatible TiDB database using [schema.sql](schema.sql). Load sample data only for a demo.
+2. Configure `DATABASE_URL` for the TiDB serverless driver, a private `SESSION_SECRET` and `NODE_ENV=production` in the deployment environment. Keep secrets out of Git and browser code.
+3. Deploy the repository using [vercel.json](vercel.json). Check `/api/health` and sign in with an administrator account created against the intended database.
+
+## Code map
+
+| Files | Responsibility |
+| --- | --- |
+| [js/app.js](js/app.js), [js/admin.js](js/admin.js) | Shared navigation, student pages and admin tools |
+| [style.css](style.css), [js/flow-field.js](js/flow-field.js) | Themes, responsive layout and motion |
+| [app.js](app.js), [auth.js](auth.js), [admin.js](admin.js) | Express middleware, authentication and admin endpoints |
+| [account-schema.js](account-schema.js), [password-policy.js](password-policy.js) | Shared account and password validation |
+| [config.js](config.js), [db.js](db.js) | Environment validation and MySQL or TiDB connections |
+
+Motion by [AnimatedWebs](https://animatedwebs.com/templates/threeui-flow-field?ref=credit).

@@ -2,7 +2,12 @@ const express = require('express');
 const { z } = require('zod');
 const pool = require('./db');
 const { requireAuth, requireRole } = require('./auth');
-const { validate } = require('./errors');
+const { HttpError, validate } = require('./errors');
+const bcrypt = require('bcryptjs');
+const config = require('./config');
+const { newPassword, passwordHelp } = require('./password-policy');
+const { accountSchemaFor } = require('./account-schema');
+const { persistAccount, updateStudent } = require('./account-persistence');
 
 const router = express.Router();
 const searchSchema = z.object({ search: z.string().trim().max(100).default('') });
@@ -53,8 +58,9 @@ router.get('/students', async (req, res) => {
             COUNT(ar.id) AS totalClasses,
             COALESCE(SUM(ar.attended = TRUE), 0) AS attendedClasses
      FROM students s
-     JOIN users u ON u.id = s.user_id AND u.is_active = TRUE
-     LEFT JOIN attendance_records ar ON ar.student_id = s.id
+     JOIN users u ON u.id = s.user_id AND u.role = 'student' AND u.is_active = TRUE
+     LEFT JOIN subjects sub ON sub.course = s.course AND sub.semester = s.semester AND sub.is_active = TRUE
+     LEFT JOIN attendance_records ar ON ar.student_id = s.id AND ar.subject_id = sub.id
      WHERE (? = '' OR s.student_number LIKE ? OR s.full_name LIKE ? OR u.email LIKE ?
             OR s.course LIKE ? OR s.semester LIKE ?)
      GROUP BY s.id, s.student_number, s.full_name, s.course, s.semester, s.phone, u.email
@@ -73,6 +79,59 @@ router.get('/students', async (req, res) => {
       };
     })
   });
+});
+
+const studentFields = accountSchemaFor('student').strict();
+const studentId = z.string().regex(/^[1-9]\d*$/).transform(Number).refine(Number.isSafeInteger);
+const createStudent = studentFields.extend({ newPassword });
+const resetPassword = z.object({ newPassword }).strict();
+
+function studentInput(schema, body) {
+  const parsed = schema.safeParse(body);
+  if (parsed.success) return parsed.data;
+  const errors = parsed.error.flatten().fieldErrors;
+  if (errors.newPassword) throw new HttpError(400, passwordHelp);
+  if (errors.phone) throw new HttpError(400, 'Enter a phone number with 7–32 characters.');
+  if (errors.studentNumber) throw new HttpError(400, 'Enter a student ID of up to 32 characters without spaces or @.');
+  if (errors.email) throw new HttpError(400, 'Enter a valid email address.');
+  throw new HttpError(400, 'Check the student details and try again.');
+}
+
+router.post('/students', async (req, res) => {
+  const { newPassword: password, ...student } = studentInput(createStudent, req.body);
+  const hash = await bcrypt.hash(password, config.BCRYPT_ROUNDS);
+  await persistAccount(pool, 'student', student, hash);
+  res.status(201).json({ data: { studentNumber: student.studentNumber } });
+});
+
+router.put('/students/:id', async (req, res) => {
+  const id = validate(studentId, req.params.id);
+  const student = studentInput(studentFields, req.body);
+  await updateStudent(pool, id, async (connection, userId) => {
+    await connection.execute("UPDATE users SET email = ? WHERE id = ? AND role = 'student' AND is_active = TRUE",
+      [student.email, userId]);
+    await connection.execute(
+      `UPDATE students SET student_number = ?, full_name = ?, course = ?, semester = ?, phone = ?
+       WHERE id = ? AND user_id = ?`,
+      [student.studentNumber, student.name, student.course, student.semester, student.phone, id, userId],
+    );
+  });
+  res.json({ data: { id, studentNumber: student.studentNumber } });
+});
+
+router.post('/students/:id/password', async (req, res) => {
+  const id = validate(studentId, req.params.id);
+  const { newPassword: password } = studentInput(resetPassword, req.body);
+  const hash = await bcrypt.hash(password, config.BCRYPT_ROUNDS);
+  await updateStudent(pool, id, async (connection, userId) => {
+    const [result] = await connection.execute(
+      "UPDATE users SET password_hash = ? WHERE id = ? AND role = 'student' AND is_active = TRUE",
+      [hash, userId],
+    );
+    if (result.affectedRows !== 1) throw new HttpError(409, 'Student account changed. Refresh and try again.');
+    await connection.execute('DELETE FROM user_sessions WHERE user_id = ?', [userId]);
+  });
+  res.json({ data: { success: true } });
 });
 
 router.get('/subjects', async (req, res) => {
