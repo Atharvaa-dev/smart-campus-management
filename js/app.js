@@ -74,7 +74,7 @@
     return '<button class="theme-toggle" type="button" data-action="theme-toggle" aria-label="Switch theme"></button>';
   }
 
-  const credit = '<footer class="credit"><button type="button" data-action="about">About Smart Campus</button><span aria-hidden="true">·</span><a href="https://animatedwebs.com/templates/threeui-flow-field?ref=credit">Motion by AnimatedWebs</a></footer>';
+  const footer = '<footer class="credit"><button type="button" data-action="about">About Smart Campus</button></footer>';
 
   function renderLogin() {
     root.innerHTML = `
@@ -157,7 +157,7 @@
               <p>Use your student ID or campus email. If you need an account or a password reset, contact your campus administrator.</p>
             </details>
           </form>
-          ${credit}
+          ${footer}
         </section>
       </main>`;
     window.SmartCampusFlowField?.mount(document.querySelector('.login-flow-field'), { particleCount: 1800, mouseRadius: 150, mouseForce: 2.5 });
@@ -237,7 +237,7 @@
           </header>
           <div id="app-message" class="app-message" role="status" hidden></div>
           <section id="page-content" tabindex="-1" class="content" aria-live="polite"><p class="loading-state">Loading your campus information…</p></section>
-          ${credit}
+          ${footer}
         </main>
       </div>`;
     updateThemeButtons();
